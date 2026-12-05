@@ -2351,7 +2351,10 @@ function nMarkers(txt){const t=nrm(txt||'');return [...new Set(NMK.filter(([k])=
 /* produit Open Food Facts → aliment perso */
 const OFF_F='code,product_name,product_name_fr,generic_name_fr,brands,quantity,serving_quantity,nutriments,nova_group,nutriscore_grade,additives_tags,ingredients_text_fr,ingredients_text,allergens_tags,labels_tags,origins_tags,origins,manufacturing_places,categories_tags';
 async function nFetch(url,ms=10000){const ac=typeof AbortController!=='undefined'?new AbortController():null;const t=setTimeout(()=>ac&&ac.abort(),ms);try{const r=await fetch(url,ac?{signal:ac.signal}:{});clearTimeout(t);if(!r.ok)throw new Error('http '+r.status);return await r.json()}catch(e){clearTimeout(t);throw e}}
-async function nOff(code){const j=await nFetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?lc=fr&fields=${OFF_F}`);return j&&j.status===1&&j.product?j.product:null}
+async function nOff(code){const ac=typeof AbortController!=='undefined'?new AbortController():null;const t=setTimeout(()=>ac&&ac.abort(),12000);
+ try{const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?lc=fr&fields=${OFF_F}`,ac?{signal:ac.signal}:{});clearTimeout(t);
+  if(r.status===404)return null;let j=null;try{j=await r.json()}catch(e){}if(j&&j.status===0)return null;if(!r.ok)throw new Error('http '+r.status);return j&&j.status===1&&j.product?j.product:null}
+ catch(e){clearTimeout(t);throw e}}
 function nFromOff(p,code){const N=p.nutriments||{};const g=k=>{const v=N[k+'_100g'];return v==null||v===''?undefined:Math.round(+v*100)/100};
  const v={};[['kcal','energy-kcal'],['prot','proteins'],['gluc','carbohydrates'],['suc','sugars'],['lip','fat'],['ags','saturated-fat'],['fib','fiber'],['sel','salt'],['lac','lactose'],['ca','calcium'],['fe','iron'],['k','potassium'],['vitc','vitamin-c'],['vitd','vitamin-d']].forEach(([a,b])=>{const x=g(b);if(x!=null&&!isNaN(x))v[a]=x});
  if(v.kcal==null&&N['energy_100g']!=null)v.kcal=Math.round(N['energy_100g']/4.184);
@@ -2434,7 +2437,7 @@ const NSCOL={a:'#038141',b:'#85bb2f',c:'#fecb02',d:'#ee8100',e:'#e63e11'};
 const NOVAL={1:['Brut ou peu transformé','#35e08a'],2:['Ingrédient culinaire','#ffd36b'],3:['Transformé','#ff9a3c'],4:['Ultra-transformé','#ff5f7a']};
 function shNuProd(){const f=FORM;const p=f.pid?nPerso().find(x=>x.id===f.pid):null;
  if(f.loading&&!p)return `<h2>Recherche du produit…</h2><p class="muted">Code ${esc(f.code)} · Open Food Facts</p><div id="nuRc" style="margin-top:10px">${nRcHtml(f.code)}</div>`;
- if(!p)return `<h2>${f.offline?'Pas de réseau':'Produit inconnu'}</h2><p class="muted">${f.offline?'Je ne peux pas interroger Open Food Facts pour l’instant (ou la version Claude bloque internet : le scan fonctionne dans l’appli installée).':'Ce code-barres n’est pas dans Open Food Facts.'} Je peux le créer à partir de l’étiquette, une seule fois : il sera reconnu au prochain scan.</p><div id="nuRc" style="margin-top:10px">${nRcHtml(f.code)}</div><button class="btn pri wide" style="margin-top:14px;--c:${NUC}" data-a="nuProdNew">Créer ce produit (code ${esc(f.code)})</button><button class="btn wide" style="margin-top:8px" data-a="nuScan" data-s="${f.slot||''}">Scanner un autre produit</button>`;
+ if(!p)return `<h2>${f.offline?'Open Food Facts injoignable':'Produit inconnu'}</h2><p class="muted">${f.offline?'Open Food Facts ne répond pas pour l’instant (réseau coupé, service lent, ou version Claude qui bloque internet). Réessaie dans un moment avec « Réessayer ».':'Ce code-barres n’est pas encore dans Open Food Facts (base collaborative : certains produits, souvent de marques de distributeur, n’y sont pas).'} Je peux le créer à partir de l’étiquette, une seule fois : il sera reconnu au prochain scan.</p><div id="nuRc" style="margin-top:10px">${nRcHtml(f.code)}</div>${f.offline?`<button class="btn wide" style="margin-top:14px" data-a="nuOffRetry">Réessayer</button>`:''}<button class="btn pri wide" style="margin-top:14px;--c:${NUC}" data-a="nuProdNew">Créer ce produit (code ${esc(f.code)})</button><button class="btn wide" style="margin-top:8px" data-a="nuScan" data-s="${f.slot||''}">Scanner un autre produit</button>`;
  const nv=p.nova||nNova(p);const adds=(p.add||[]).map(c=>[c,nAddLvl(c)]).sort((a,b)=>b[1]-a[1]);const miss=['prot','gluc','lip','sel'].filter(k=>p.v[k]==null);
  return `<h2>${esc(p.n)}</h2><p class="tiny" style="margin:-6px 0 8px">${esc([p.brand,p.qty].filter(Boolean).join(' · '))}${p.ean?' · '+p.ean:''}</p>
  <div id="nuRc">${nRcHtml(p.ean||f.code)}</div>
@@ -2484,6 +2487,7 @@ Object.assign(A,{
  nuTorch:async()=>{try{const tr=NSC.stream.getVideoTracks()[0];NSC.torch=!NSC.torch;await tr.applyConstraints({advanced:[{torch:NSC.torch}]})}catch(e){}},
  nuCodeGo:()=>{nStopScan();nLookup(FORM.code||'')},
  nuScanRetry:()=>{nStartScan()},
+ nuOffRetry:()=>{const c=FORM.code;FORM.offline=0;FORM.missing=0;nLookup(c)},
  nuDiag:async()=>{const el=$('#nuDiag');if(!el)return;el.innerHTML='<p class="tiny">Analyse…</p>';const L=[];const add=(k,v)=>L.push([k,v]);
   add('Version',APP_VER);add('Page sécurisée',window.isSecureContext?'oui':'non');add('Adresse',location.host);
   add('Mode appli installée',(matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: minimal-ui)').matches)?'oui':'non');
@@ -2505,8 +2509,9 @@ Object.assign(A,{
  nuLearn:d=>{FORM={...FORM,lk:d.k};sheet(shNuLearn)}});
 
 /* ---------- écran « Mise à jour installée » ---------- */
-const APP_VER='1.6';
+const APP_VER='1.7';
 const NEWS=[
+ {v:'1.7',n:'Produit inconnu',d:'5 décembre 2026 à 15 h 45',t:['Correction : un produit absent d’Open Food Facts affichait à tort « Pas de réseau ». L’appli indique maintenant « Produit inconnu » et propose de le créer.','Si Open Food Facts ne répond vraiment pas : message « Open Food Facts injoignable » avec un bouton « Réessayer ».']},
  {v:'1.6',n:'Diagnostic caméra',d:'5 décembre 2026 à 15 h 30',t:['Écran de scan : bouton « Diagnostic caméra » qui indique ce qui bloque (autorisation, navigateur, test d’ouverture), avec un bouton pour le copier.','Nouveau bouton « Choisir une photo déjà prise » : prends le code-barres en photo avec l’appareil photo du téléphone, puis choisis-la dans la galerie.']},
  {v:'1.5',n:'Aide caméra',d:'5 décembre 2026 à 15 h 08',t:['Message « Accès à la caméra refusé » corrigé : l’autorisation de la caméra se règle dans Chrome (et dans les autorisations de l’application Chrome), pas dans celles de Prépa Physique. La marche à suivre complète est affichée.']},
  {v:'1.4',n:'Scan par photo',d:'5 décembre 2026 à 14 h 25',t:['Scan : nouveau bouton « Prendre une photo du code-barres », qui passe par l’appareil photo du téléphone quand la caméra en direct ne s’ouvre pas.','Lecteur de codes-barres intégré à l’appli (ZXing), utilisé quand le téléphone n’a pas le sien.','Messages d’erreur précis quand la caméra ne s’ouvre pas (autorisation refusée, caméra occupée…), avec la marche à suivre, et bouton « Relancer la caméra ».','Chaque mise à jour affiche maintenant son numéro de version, son nom, sa date et son heure.']},
