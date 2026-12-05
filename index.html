@@ -2389,21 +2389,22 @@ function shNuRcAlert(){const l=S.core.nuRcNew||[];return `<h2 style="color:#ff5f
 /* écran de scan */
 let NSC={stream:null,busy:false};
 function nStopScan(){try{if(NSC.stream)NSC.stream.getTracks().forEach(t=>t.stop())}catch(e){}NSC.stream=null}
-function shNuScan(){const f=FORM;return `<h2>Scanner un produit</h2><p class="tiny" style="margin:-6px 0 8px">${f.slot?'Pour : '+esc(NSLOTN[f.slot]):''} Vise le code-barres, il est lu tout seul.</p>
- <div style="position:relative"><video id="nuVid" playsinline muted autoplay style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:16px;background:#000;display:block"></video><div style="position:absolute;left:12%;right:12%;top:38%;height:24%;border:2px solid ${NUC};border-radius:12px;box-shadow:0 0 18px ${NUC};pointer-events:none"></div></div>
- <div id="nuScanMsg" class="tiny" style="margin-top:8px;min-height:20px">${esc(f.msg||'Ouverture de la caméra…')}</div>
- <div class="chips" style="margin-top:6px"><button class="chip" data-a="nuTorch" id="nuTorchB" style="display:none">Lampe</button><button class="chip" data-a="nuScanRetry">Relancer la caméra</button></div>
+function shNuScan(){const f=FORM;return `<h2>Scanner un produit</h2><p class="tiny" style="margin:-6px 0 10px">${f.slot?'Pour : '+esc(NSLOTN[f.slot])+' · ':''}choisis comment lire le code-barres.</p>
+ <div id="nuCamBox" style="display:${f.cam?'block':'none'}"><div style="position:relative"><video id="nuVid" playsinline muted autoplay style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:16px;background:#000;display:block"></video><div style="position:absolute;left:12%;right:12%;top:38%;height:24%;border:2px solid ${NUC};border-radius:12px;box-shadow:0 0 18px ${NUC};pointer-events:none"></div></div>
+ <div class="chips" style="margin-top:8px"><button class="chip" data-a="nuTorch" id="nuTorchB" style="display:none">Lampe</button><button class="chip" data-a="nuCamStop">Fermer la caméra</button></div></div>
+ <div id="nuScanMsg" class="tiny" style="margin-top:8px;min-height:4px">${esc(f.msg||'')}</div>
+ ${f.cam?'':`<button class="btn pri wide" style="margin-top:6px;--c:${NUC}" data-a="nuCamStart">Ouvrir la caméra</button>`}
  <label class="btn wide" style="margin-top:10px;cursor:pointer;--c:${NUC}">Prendre une photo du code-barres<input type="file" accept="image/*" capture="environment" data-a="nuPhoto" hidden></label>
  <label class="btn sm ghost wide" style="margin-top:8px;cursor:pointer">Choisir une photo déjà prise<input type="file" accept="image/*" data-a="nuPhoto" hidden></label>
- <button class="btn sm ghost wide" style="margin-top:8px" data-a="nuDiag">Diagnostic caméra</button><div id="nuDiag"></div>
- <label class="f">Ou taper le code-barres</label><div style="display:flex;gap:8px"><input inputmode="numeric" placeholder="3017620422003" value="${esc(f.code||'')}" data-in="nt" data-f="code" style="flex:1"><button class="btn sm pri" style="--c:${NUC}" data-a="nuCodeGo">OK</button></div>`}
+ <label class="f">Ou taper le code-barres</label><div style="display:flex;gap:8px"><input inputmode="numeric" placeholder="3017620422003" value="${esc(f.code||'')}" data-in="nt" data-f="code" style="flex:1"><button class="btn sm pri" style="--c:${NUC}" data-a="nuCodeGo">OK</button></div>
+ <button class="btn sm ghost wide" style="margin-top:12px" data-a="nuDiag">Diagnostic caméra</button><div id="nuDiag"></div>`}
 let NZX=null;
 function nLoadZX(){if(window.ZXing)return Promise.resolve(window.ZXing);if(NZX)return NZX;NZX=new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='zxing.js';sc.onload=()=>window.ZXing?ok(window.ZXing):ko(new Error('zxing'));sc.onerror=()=>{NZX=null;ko(new Error('zxing absent'))};document.head.appendChild(sc)});return NZX}
 async function nNative(){if(!('BarcodeDetector' in window))return null;try{const f=BarcodeDetector.getSupportedFormats?await BarcodeDetector.getSupportedFormats():['ean_13'];if(!f.includes('ean_13'))return null;return new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e'].filter(x=>f.includes(x))})}catch(e){return null}}
 let NZR=null;function nZxReader(Z){if(NZR)return NZR;const r=new Z.MultiFormatReader();const h=new Map();h.set(Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.EAN_13,Z.BarcodeFormat.EAN_8,Z.BarcodeFormat.UPC_A,Z.BarcodeFormat.UPC_E]);h.set(Z.DecodeHintType.TRY_HARDER,true);r.setHints(h);NZR=r;return r}
 async function nDecodeCanvas(cv){const nat=await nNative();if(nat){try{const r=await nat.detect(cv);const c=r.find(x=>/^\d{8,14}$/.test(x.rawValue));if(c)return c.rawValue}catch(e){}}
  const Z=await nLoadZX();const rd=nZxReader(Z);try{const res=rd.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(cv))));const t=res&&res.getText();return /^\d{8,14}$/.test(t)?t:null}catch(e){return null}finally{try{rd.reset()}catch(e){}}}
-const NCAMERR={NotAllowedError:'Accès à la caméra refusé. L’autorisation se règle dans Chrome, pas dans l’appli : 1) Paramètres Android → Applications → Chrome → Autorisations → Appareil photo → Autoriser. 2) Ouvre redbanzero.github.io/prepa-physique dans Chrome, touche l’icône à gauche de l’adresse → Autorisations → Appareil photo → Autoriser (ou Chrome ⋮ → Paramètres → Paramètres des sites → Appareil photo, retire le site des sites bloqués). 3) Rouvre l’appli et touche « Relancer la caméra ». En attendant : « Prendre une photo du code-barres ».',NotFoundError:'Aucune caméra trouvée sur cet appareil. Utilise « Prendre une photo du code-barres » ou tape le code.',NotReadableError:'La caméra est déjà utilisée par une autre application. Ferme-la puis réessaie, ou prends une photo du code-barres.',OverconstrainedError:'La caméra arrière n’a pas pu être ouverte avec ces réglages. Réessaie, ou prends une photo du code-barres.',SecurityError:'La caméra est bloquée ici (la version Claude ne peut pas l’utiliser). Le scan fonctionne dans l’appli installée.'};
+const NCAMERR={NotAllowedError:'Accès à la caméra refusé. L’autorisation se règle dans Chrome, pas dans l’appli : 1) Paramètres Android → Applications → Chrome → Autorisations → Appareil photo → Autoriser. 2) Ouvre redbanzero.github.io/prepa-physique dans Chrome, touche l’icône à gauche de l’adresse → Autorisations → Appareil photo → Autoriser (ou Chrome ⋮ → Paramètres → Paramètres des sites → Appareil photo, retire le site des sites bloqués). 3) Rouvre l’appli et touche à nouveau « Ouvrir la caméra ». En attendant : « Prendre une photo du code-barres ».',NotFoundError:'Aucune caméra trouvée sur cet appareil. Utilise « Prendre une photo du code-barres » ou tape le code.',NotReadableError:'La caméra est déjà utilisée par une autre application. Ferme-la puis réessaie, ou prends une photo du code-barres.',OverconstrainedError:'La caméra arrière n’a pas pu être ouverte avec ces réglages. Réessaie, ou prends une photo du code-barres.',SecurityError:'La caméra est bloquée ici (la version Claude ne peut pas l’utiliser). Le scan fonctionne dans l’appli installée.'};
 async function nStartScan(){nStopScan();const msg=t=>{const el=$('#nuScanMsg');if(el)el.textContent=t};const vid=$('#nuVid');if(!vid)return;
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){msg('Caméra en direct indisponible ici. Utilise « Prendre une photo du code-barres » ou tape le code.');return}
  try{NSC.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false})}
@@ -2482,11 +2483,13 @@ function shNuLearn(){const k=FORM.lk;if(k==='note')return shNuHow();const L=NLEA
  if(k==='vitmin')return `<h2>Vitamines et minéraux</h2><p class="muted">L’appli compare mes apports moyens de la semaine aux besoins de référence de l’ANSES, et aux limites hautes de l’EFSA. Négligé : moins de 70 % du besoin ; très négligé : moins de 50 %.</p><div class="list">${Object.keys(NINFO).map(x=>`<button class="li" style="--c:${NUC}" data-a="nuVit" data-k="${x}"><span class="dot"></span><span class="grow"><b>${NREFL[x]}</b></span></button>`).join('')}</div>`;
  return `<h2>${L[0]}</h2>${L[1]}`}
 Object.assign(A,{
- nuScan:d=>{const slot=d.s||FORM.slot||(FORM.mode==='rec'?'':nSlotNow());FORM={slot:FORM.mode==='rec'?'':slot,mode:FORM.mode,nd:FORM.nd||nDay(),code:''};sheet(shNuScan);setTimeout(nStartScan,60)},
- nuScanHome:()=>{FORM={slot:nSlotNow(),nd:nDay(),code:''};sheet(shNuScan);setTimeout(nStartScan,60)},
+ nuScan:d=>{const slot=d.s||FORM.slot||(FORM.mode==='rec'?'':nSlotNow());FORM={slot:FORM.mode==='rec'?'':slot,mode:FORM.mode,nd:FORM.nd||nDay(),code:''};sheet(shNuScan)},
+ nuScanHome:()=>{FORM={slot:nSlotNow(),nd:nDay(),code:''};sheet(shNuScan)},
+ nuCamStart:()=>{FORM.cam=1;const bx=$('#nuCamBox');if(bx)bx.style.display='block';const bt=$('#sheet [data-a=nuCamStart]');if(bt)bt.remove();nStartScan()},
+ nuCamStop:()=>{nStopScan();FORM.cam=0;FORM.msg='';drawSheet()},
  nuTorch:async()=>{try{const tr=NSC.stream.getVideoTracks()[0];NSC.torch=!NSC.torch;await tr.applyConstraints({advanced:[{torch:NSC.torch}]})}catch(e){}},
  nuCodeGo:()=>{nStopScan();nLookup(FORM.code||'')},
- nuScanRetry:()=>{nStartScan()},
+ nuScanRetry:()=>{FORM.cam=1;nStartScan()},
  nuOffRetry:()=>{const c=FORM.code;FORM.offline=0;FORM.missing=0;nLookup(c)},
  nuDiag:async()=>{const el=$('#nuDiag');if(!el)return;el.innerHTML='<p class="tiny">Analyse…</p>';const L=[];const add=(k,v)=>L.push([k,v]);
   add('Version',APP_VER);add('Page sécurisée',window.isSecureContext?'oui':'non');add('Adresse',location.host);
@@ -2509,9 +2512,10 @@ Object.assign(A,{
  nuLearn:d=>{FORM={...FORM,lk:d.k};sheet(shNuLearn)}});
 
 /* ---------- écran « Mise à jour installée » ---------- */
-const APP_VER='1.8';
+const APP_VER='1.9';
 /* types : n = nouveauté, a = amélioration, c = correction. [type, titre court, détail] */
 const NEWS=[
+ {v:'1.9',n:'Caméra sur demande',d:'5 déc. 2026 · 18 h 10',t:[['a','La caméra ne s’ouvre plus toute seule','L’écran de scan propose d’abord des boutons ; la caméra ne démarre que si je touche « Ouvrir la caméra ».'],['a','Boutons rangés','Ouvrir la caméra, prendre une photo, choisir une photo, taper le code, puis le diagnostic en bas.'],['n','Fermer la caméra','Bouton pour l’arrêter sans quitter l’écran.']]},
  {v:'1.8',n:'Nouveautés plus lisibles',d:'5 déc. 2026 · 15 h 40',t:[['a','Écran des mises à jour repensé','Changements rangés par couleur : nouveautés en vert, améliorations en bleu, corrections en orange.'],['a','En-tête compact','Numéro, nom, date et heure de la version bien visibles ; plus d’icône coupée.'],['a','Versions précédentes rangées','Chaque ancienne version se déplie d’un tap.']]},
  {v:'1.7',n:'Produit inconnu',d:'5 déc. 2026 · 15 h 45',t:[['c','Fin du faux « Pas de réseau »','Un produit absent d’Open Food Facts est maintenant signalé « Produit inconnu », avec le bouton pour le créer.'],['n','Bouton « Réessayer »','Si Open Food Facts ne répond vraiment pas.']]},
  {v:'1.6',n:'Diagnostic caméra',d:'5 déc. 2026 · 15 h 30',t:[['n','Diagnostic caméra','Indique ce qui bloque la caméra (autorisation, navigateur, test d’ouverture), avec un bouton pour le copier.'],['n','Choisir une photo déjà prise','Lit le code-barres sur une photo de la galerie, sans autorisation caméra.']]},
