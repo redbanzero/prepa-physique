@@ -2391,6 +2391,8 @@ function shNuScan(){const f=FORM;return `<h2>Scanner un produit</h2><p class="ti
  <div id="nuScanMsg" class="tiny" style="margin-top:8px;min-height:20px">${esc(f.msg||'Ouverture de la caméra…')}</div>
  <div class="chips" style="margin-top:6px"><button class="chip" data-a="nuTorch" id="nuTorchB" style="display:none">Lampe</button><button class="chip" data-a="nuScanRetry">Relancer la caméra</button></div>
  <label class="btn wide" style="margin-top:10px;cursor:pointer;--c:${NUC}">Prendre une photo du code-barres<input type="file" accept="image/*" capture="environment" data-a="nuPhoto" hidden></label>
+ <label class="btn sm ghost wide" style="margin-top:8px;cursor:pointer">Choisir une photo déjà prise<input type="file" accept="image/*" data-a="nuPhoto" hidden></label>
+ <button class="btn sm ghost wide" style="margin-top:8px" data-a="nuDiag">Diagnostic caméra</button><div id="nuDiag"></div>
  <label class="f">Ou taper le code-barres</label><div style="display:flex;gap:8px"><input inputmode="numeric" placeholder="3017620422003" value="${esc(f.code||'')}" data-in="nt" data-f="code" style="flex:1"><button class="btn sm pri" style="--c:${NUC}" data-a="nuCodeGo">OK</button></div>`}
 let NZX=null;
 function nLoadZX(){if(window.ZXing)return Promise.resolve(window.ZXing);if(NZX)return NZX;NZX=new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='zxing.js';sc.onload=()=>window.ZXing?ok(window.ZXing):ko(new Error('zxing'));sc.onerror=()=>{NZX=null;ko(new Error('zxing absent'))};document.head.appendChild(sc)});return NZX}
@@ -2482,6 +2484,18 @@ Object.assign(A,{
  nuTorch:async()=>{try{const tr=NSC.stream.getVideoTracks()[0];NSC.torch=!NSC.torch;await tr.applyConstraints({advanced:[{torch:NSC.torch}]})}catch(e){}},
  nuCodeGo:()=>{nStopScan();nLookup(FORM.code||'')},
  nuScanRetry:()=>{nStartScan()},
+ nuDiag:async()=>{const el=$('#nuDiag');if(!el)return;el.innerHTML='<p class="tiny">Analyse…</p>';const L=[];const add=(k,v)=>L.push([k,v]);
+  add('Version',APP_VER);add('Page sécurisée',window.isSecureContext?'oui':'non');add('Adresse',location.host);
+  add('Mode appli installée',(matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: minimal-ui)').matches)?'oui':'non');
+  const ua=navigator.userAgent;add('Navigateur',(/SamsungBrowser\/[\d.]+/.exec(ua)||/EdgA\/[\d.]+/.exec(ua)||/Firefox\/[\d.]+/.exec(ua)||/Chrome\/[\d.]+/.exec(ua)||['?'])[0]);add('Android',(/Android [\d.]+/.exec(ua)||['?'])[0]);
+  add('Caméra (API)',navigator.mediaDevices&&navigator.mediaDevices.getUserMedia?'présente':'absente');
+  try{const st=await navigator.permissions.query({name:'camera'});add('Autorisation caméra',{granted:'accordée',denied:'BLOQUÉE',prompt:'à demander'}[st.state]||st.state)}catch(e){add('Autorisation caméra','inconnue')}
+  try{const d=await navigator.mediaDevices.enumerateDevices();add('Caméras détectées',String(d.filter(x=>x.kind==='videoinput').length))}catch(e){add('Caméras détectées','?')}
+  add('Lecteur natif',('BarcodeDetector' in window)?'oui':'non');
+  try{const pp=document.permissionsPolicy||document.featurePolicy;add('Politique caméra',pp&&pp.allowsFeature?(pp.allowsFeature('camera')?'autorisée':'BLOQUÉE'):'?')}catch(e){add('Politique caméra','?')}
+  try{const x=await navigator.mediaDevices.getUserMedia({video:true});x.getTracks().forEach(t=>t.stop());add('Test d’ouverture','réussi')}catch(e){add('Test d’ouverture','échec : '+(e.name||'?')+(e.message?' – '+e.message:''))}
+  const txt=L.map(([k,v])=>k+' : '+v).join('\n');el.innerHTML=`<div style="margin-top:8px;border:1px solid var(--line);border-radius:12px;padding:10px 12px">${L.map(([k,v])=>`<div class="between tiny" style="padding:2px 0;gap:10px"><span>${esc(k)}</span><b style="text-align:right">${esc(v)}</b></div>`).join('')}</div><button class="btn sm wide" style="margin-top:8px" data-a="nuDiagCopy">Copier le diagnostic</button>`;window.__ndiag=txt},
+ nuDiagCopy:async()=>{try{await navigator.clipboard.writeText(window.__ndiag||'');toast('Diagnostic copié : colle-le à Claude')}catch(e){toast('Copie impossible : fais une capture d’écran')}},
  nuProdUse:()=>{const p=nPerso().find(x=>x.id===FORM.pid);if(!p)return;if(FORM.mode==='rec'){FORM={...FORM,fid:p.id,g:nPortion(p),cu:'',or:p.or||'',bio:!!p.bio,sn:false,opt:false,i:null};sheet(shNuQty);return}nGoQty(p.id)},
  nuProdSlot:()=>sheet(shNuSlot),
  nuSlotPick:d=>{FORM.slot=d.s;const p=nPerso().find(x=>x.id===FORM.pid);if(p)nGoQty(p.id)},
@@ -2491,9 +2505,10 @@ Object.assign(A,{
  nuLearn:d=>{FORM={...FORM,lk:d.k};sheet(shNuLearn)}});
 
 /* ---------- écran « Mise à jour installée » ---------- */
-const APP_VER='1.5';
+const APP_VER='1.6';
 const NEWS=[
- {v:'1.5',n:'Aide caméra',d:'5 décembre 2026 à 15 h 15',t:['Message « Accès à la caméra refusé » corrigé : l’autorisation de la caméra se règle dans Chrome (et dans les autorisations de l’application Chrome), pas dans celles de Prépa Physique. La marche à suivre complète est affichée.']},
+ {v:'1.6',n:'Diagnostic caméra',d:'5 décembre 2026 à 15 h 30',t:['Écran de scan : bouton « Diagnostic caméra » qui indique ce qui bloque (autorisation, navigateur, test d’ouverture), avec un bouton pour le copier.','Nouveau bouton « Choisir une photo déjà prise » : prends le code-barres en photo avec l’appareil photo du téléphone, puis choisis-la dans la galerie.']},
+ {v:'1.5',n:'Aide caméra',d:'5 décembre 2026 à 15 h 08',t:['Message « Accès à la caméra refusé » corrigé : l’autorisation de la caméra se règle dans Chrome (et dans les autorisations de l’application Chrome), pas dans celles de Prépa Physique. La marche à suivre complète est affichée.']},
  {v:'1.4',n:'Scan par photo',d:'5 décembre 2026 à 14 h 25',t:['Scan : nouveau bouton « Prendre une photo du code-barres », qui passe par l’appareil photo du téléphone quand la caméra en direct ne s’ouvre pas.','Lecteur de codes-barres intégré à l’appli (ZXing), utilisé quand le téléphone n’a pas le sien.','Messages d’erreur précis quand la caméra ne s’ouvre pas (autorisation refusée, caméra occupée…), avec la marche à suivre, et bouton « Relancer la caméra ».','Chaque mise à jour affiche maintenant son numéro de version, son nom, sa date et son heure.']},
  {v:'1.3',n:'Nutrition étape 2',d:'5 décembre 2026 à 13 h 04',t:['Scan des codes-barres : valeurs, ingrédients, additifs, NOVA et Nutri-Score viennent d’Open Food Facts ; le produit est ensuite gardé sur le téléphone.','Fiche produit : chaque additif avec son niveau, les marqueurs d’ultra-transformation, les nitrites cachés des charcuteries « sans nitrite ajouté ».','Rappels sanitaires : vérification dans RappelConso à chaque scan, et une fois par jour pour tous mes produits scannés.','Fiches « Comprendre » pour chaque critère de la note (ⓘ).','Produit inconnu : je le crée une fois à partir de l’étiquette.']},
  {v:'1.2',n:'Écran des nouveautés',d:'5 décembre 2026 à 12 h 55',t:['Écran « Mise à jour installée » après chaque mise à jour, retrouvable dans ⚙ Réglages → Nouveautés.']},
