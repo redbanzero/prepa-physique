@@ -282,6 +282,13 @@ body.bigm .top{display:none}body.bigm .set{grid-template-columns:24px minmax(0,1
 .painbox{margin-top:12px;padding:10px 12px;border-radius:12px;border:1px solid var(--line)}.painbox summary{cursor:pointer;font-size:14px;color:var(--dim)}
 body.bigtxt #view,body.bigtxt .sheet{zoom:1.12}
 .calleg{display:flex;align-items:center;gap:5px;justify-content:flex-end;margin:8px 0 0}.calleg i{width:16px;height:12px;border-radius:3px}.calleg span{margin-right:4px}
+.nuslot{border-top:1px solid var(--line);padding:12px 0 2px;margin-top:12px}
+.nuslot>.between b{font:600 17px 'Barlow Condensed',sans-serif}
+.nuit{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-bottom:1px dashed rgba(180,150,255,.1);padding:8px 2px;text-align:left;cursor:pointer;color:inherit}
+.nuit small{display:block;color:var(--dim);font-size:13px}
+.nuday{flex-wrap:nowrap;flex:none}.nuday .chip{min-height:32px;padding:0 10px;font-size:14px}
+.nudet{border-top:1px solid var(--line);padding:10px 0;margin-top:6px}.nudet summary{cursor:pointer;font-weight:600;list-style:none}.nudet summary::after{content:" ⌄";color:var(--dim)}.nudet[open] summary::after{content:" ⌃"}
+.nusc{background:none;border:0;cursor:pointer;color:var(--dim);padding:4px 0}
 </style>
 </head>
 <body>
@@ -300,6 +307,7 @@ body.bigtxt #view,body.bigtxt .sheet{zoom:1.12}
 <div id="toast" role="status"></div><div id="flash" aria-live="polite"></div>
 <script src="firebase-config.js"></script>
 <script src="sync.js"></script>
+<script src="aliments.js"></script>
 <script>
 {
 /* ---------- utilitaires ---------- */
@@ -756,12 +764,12 @@ const RECQ=[['doms','Courbatures',['Très fortes','Fortes','Moyennes','Légères
 const recScore=e=>{const v=RECQ.filter(([k])=>e&&e[k]);return v.length?Math.round(v.reduce((a,[k])=>a+[10,35,60,80,100][e[k]-1],0)/v.length):null};
 const mindScore=e=>{const q=MINDQ.filter(([k])=>e[k]!=null);const L=q.length?q:MINDQ;return Math.round(L.reduce((a,[k])=>a+[10,35,60,80,100][clamp(e[k]||3,1,5)-1],0)/L.length)};
 function tiles(){const td=today(),sl=sleepOf(td),fd=dayOf('food',td),md=dayOf('mind',td);
- const T=[['nuit','Ma nuit','#4d7dff',sl?sl.score+'/100':null],['alim','Mon alimentation','#2fd4c0',fd?(fd.kcal!=null?fr(fd.kcal)+' kcal':FOODQ[fd.q]):null],['mental','Mon mental','#ff6fae',md?mindScore(md)+'/100':null]];
+ const T=[['nuit','Ma nuit','#4d7dff',sl?sl.score+'/100':null],['alim','Mon alimentation','#2fd4c0',fd?nTileTxt(fd):null],['mental','Mon mental','#ff6fae',md?mindScore(md)+'/100':null]];
  let h=`<div class="tiles">${T.map(([k,n,c,st])=>`<button class="tile${OPN===k?' on':''}" style="--c:${c}" data-a="tileOpen" data-v="${k}" aria-expanded="${OPN===k}"><svg viewBox="0 0 24 24">${ICON[k]}</svg><b>${n}</b><span class="st">${st?esc(st):'<small>À remplir</small>'}</span></button>`).join('')}</div>`;
  if(OPN==='nuit')h+=sleepCard();if(OPN==='alim')h+=foodCard();if(OPN==='mental')h+=mindCard();return h}
 const MAC=[['gluc','Glucides',4,'#ffd36b'],['prot','Protéines',4,'#ff6fae'],['lip','Lipides',9,'#7fd8ff']];
 function macroBar(e){const k=MAC.map(([c,l,f])=>(e[c]||0)*f);const t=k.reduce((a,b)=>a+b,0);if(!t)return '';return `<div style="display:flex;height:12px;border-radius:6px;overflow:hidden;margin:8px 0 4px">${MAC.map(([c,l,f,col],i)=>`<i style="width:${k[i]/t*100}%;background:${col}"></i>`).join('')}</div><div class="between tiny">${MAC.map(([c,l,f,col],i)=>`<span style="color:${col}">${l} ${fr(e[c]||0)} g · ${Math.round(k[i]/t*100)} %</span>`).join('')}</div>`}
-function foodCard(){const td=today(),e=dayOf('food',td);
+function foodCard(){return nuCard();const td=today(),e=dayOf('food',td);
  if(e&&e.kcal!=null&&!(FD&&FD.edit&&FD.d===td))return `<section class="card" style="--c:#2fd4c0"><div class="h2">Mon alimentation <button class="btn sm ghost" data-a="fdEdit">Modifier</button></div><div class="sleepscore"><div><div class="big" style="color:#2fd4c0;text-shadow:0 0 14px #2fd4c0">${fr(e.kcal)}</div><div class="tiny">kcal aujourd’hui</div></div><div class="grow">${macroBar(e)||'<span class="muted">Macros non renseignées</span>'}</div></div>${weekBars('food',x=>x.kcal?Math.min(100,Math.round(x.kcal/((S.core.nutri&&S.core.nutri.kcal)||2800)*100)):0,'#2fd4c0',x=>fr(x.kcal||0))}</section>`;
  if(!FD||FD.d!==td)FD=e&&e.kcal!=null?{...e,d:td,edit:true}:{d:td,kcal:'',gluc:'',prot:'',lip:'',edit:true};
  return `<section class="card" style="--c:#2fd4c0"><div class="h2">Mon alimentation aujourd’hui</div><label class="f" style="margin-top:0">Calories consommées (kcal)</label><input inputmode="decimal" value="${esc(FD.kcal)}" data-in="fd" data-f="kcal" placeholder="2600">
@@ -1186,7 +1194,7 @@ function todayCard(){const its=planOf(today());if(!its.length)return '';
  return `<section class="card neon"><div class="h2">Ma séance du jour <button class="btn sm ghost" data-a="tab" data-v="plan">Planifier</button></div>${its.map((it,i)=>`<div class="injrow"><span class="row" style="flex-wrap:nowrap"><span class="dot" style="width:10px;height:10px;border-radius:50%;background:${PCOL[it.t]};box-shadow:0 0 8px ${PCOL[it.t]}"></span><b>${esc(itLabel(it))}</b></span>${it.t==='repos'?'<span class="tiny">Récupération</span>':`<button class="btn sm pri" style="--c:${PCOL[it.t]}" data-a="planGo" data-d="${today()}" data-i="${i}">Lancer</button>`}</div>`).join('')}</section>`}
 function vPlan(){let h=`<div class="chips" style="margin-bottom:12px">${[['sem','Ma semaine'],['prog','Mes programmes'],['alim','Mon alimentation']].map(([k,l])=>`<button class="chip ${PTAB===k?'on':''}" data-a="ptab" data-v="${k}">${l}</button>`).join('')}</div>`;
  if(PTAB==='prog'){const pr=S.core.programs||[];h+=`<section class="card"><div class="h2">Mes programmes <button class="btn sm pri" style="--c:var(--mu)" data-a="progNew">+ Nouveau</button></div>${pr.length?pr.map(p=>`<div class="injrow"><button class="grow" style="background:none;border:0;text-align:left;cursor:pointer;padding:0" data-a="progEdit" data-id="${p.id}"><b>${esc(p.name)}</b><small style="display:block;color:var(--dim);font-size:13px">${p.exos.map(x=>esc(EX[x.ex]?(EX[x.ex].kind==='L'?lvName(EX[x.ex].lf,(x.sets[0]||{}).lv||lvlOf(EX[x.ex].lf)):EX[x.ex].n):'?')).join(' · ')}</small></button><button class="btn sm" data-a="progRun" data-id="${p.id}">Lancer</button></div>`).join(''):'<p class="empty">Aucun programme. Je peux en créer un ici ou enregistrer une séance comme programme à la fin.</p>'}</section>`;return h}
- if(PTAB==='alim'){const n=S.core.nutri||{},p=S.core.profile;const bmr=10*BW()+6.25*(p.taille||180)-5*(p.age||30)+(p.sexe==='F'?-161:5);const tdee=Math.round(bmr*1.55/10)*10;
+ if(PTAB==='alim'){return h+nuPlan();const n=S.core.nutri||{},p=S.core.profile;const bmr=10*BW()+6.25*(p.taille||180)-5*(p.age||30)+(p.sexe==='F'?-161:5);const tdee=Math.round(bmr*1.55/10)*10;
   const F=[['kcal','Calories par jour','kcal'],['prot','Protéines','g'],['gluc','Glucides','g'],['lip','Lipides','g'],['eau','Eau','L'],['repas','Repas par jour','']];
   h+=`<section class="card" style="--c:#2fd4c0"><div class="h2">Mes objectifs alimentaires</div>${F.map(([k,l,u])=>`<label class="f">${l}${u?' ('+u+')':''}</label><input inputmode="decimal" value="${n[k]!=null?frIn(n[k]):''}" data-in="nu" data-f="${k}" placeholder="${k==='kcal'?tdee:k==='prot'?Math.round(1.8*BW()):''}">`).join('')}
   <p class="tiny" style="margin-top:12px">Repère indicatif : environ ${fr(tdee)} kcal par jour pour mon profil avec 3 à 5 séances par semaine (formule de Mifflin-St Jeor × 1,55), et souvent 1,6 à 2 g de protéines par kg de poids de corps. Ce sont des moyennes, à ajuster selon mon objectif et mon ressenti.</p></section>`;return h}
@@ -1912,6 +1920,7 @@ document.addEventListener('input',e=>{const t=e.target,k=t.dataset.in;if(!k)retu
  if(k==='fb'){FB.ans[t.dataset.f]='p'+v;return}
  if(k==='peName'){PE.name=t.value;return}
  if(k==='fd'){FD[t.dataset.f]=t.value;const el=$('#fdMac');if(el)el.innerHTML=macroBar({gluc:num(FD.gluc),prot:num(FD.prot),lip:num(FD.lip)});return}
+ if(k==='nt'){ntIn(t);return}
  if(k==='mes'){FORM.v=t.value;return}
  if(k==='onb'){S.core.profile[t.dataset.f]=num(t.value);return}
  if(k==='sed'){const z=FORM.ed.exos[+t.dataset.i].sets[+t.dataset.j];z[t.dataset.f]=num(t.value);return}
@@ -1945,6 +1954,389 @@ document.addEventListener('change',e=>{const t=e.target;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&SH)A.closeSheet()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&READY){rollWeek();render();if(DB&&UID)DB.collection('data/users/'+UID).get().then(sn=>{if(applyRemote(sn.docs)){migrate();EX=EXM();render()}flush()}).catch(()=>{})}});
 window.addEventListener('palier-auth',()=>{const A2=window.PALIER_AUTH;if(A2&&A2.email()&&!allSessions().length&&(S.core.measures||[]).length<=1){S.core.updated=0;Object.values(S.weeks).forEach(w=>w.updated=0)}connect().then(()=>{if(READY){render();if(SH)drawSheet()}})});
+
+/* ---------- nutrition : saisie, recettes, objectif, score (étape 1) ---------- */
+const NUC='#2fd4c0';
+const NSLOTS=[['pdj','Petit-déjeuner'],['dej','Déjeuner'],['col','Collation'],['din','Dîner']];
+const NSLOTN=Object.fromEntries(NSLOTS);
+let NDAY=null,NRE=null,NFOOD=null;
+const NCOLS=['kcal','prot','gluc','lip','suc','lac','fib','ags','la','ala','epa','dha','sel','ca','fe','iode','mg','k','se','na','zn','vita','vitd','vite','vitc','b9','b12'];
+/* aliments de base absents de la table Ciqual (valeurs moyennes, à remplacer par le produit scanné) */
+const NBASE={
+ 'b:whey':{n:'Whey isolat (protéine de lactosérum), poudre',grp:'1008',nova:4,mk:['isolat de protéines'],v:{kcal:370,prot:85,gluc:4,suc:3,lac:3,lip:1.5,ags:1,fib:0,sel:0.4,ca:500,k:500,na:160}},
+ 'b:lin':{n:'Graines de lin',grp:'0205',nova:1,v:{kcal:534,prot:18.3,gluc:1.6,suc:1.6,lip:42.2,ags:3.7,fib:27.3,la:5.9,ala:22.8,sel:0.08,ca:255,fe:5.7,mg:392,k:813,zn:4.3}}};
+let NIDX=null;
+function nIdx(){if(NIDX&&NIDX.n===(window.CIQ?1:0))return NIDX;const C=window.CIQ;NIDX={n:C?1:0,by:{},list:[]};
+ if(C)C.f.forEach(r=>{const o={id:'c'+r[0],n:r[1],grp:C.g[r[2]][0],gn:C.g[r[2]][1],v:{}};C.cols.forEach((c,i)=>{const x=r[3+i];if(x!=null)o.v[c]=x});o.t=nrm(o.n);NIDX.by[o.id]=o;NIDX.list.push(o)});
+ Object.entries(NBASE).forEach(([id,b])=>{const o={...b,id,base:1,t:nrm(b.n)};NIDX.by[id]=o;NIDX.list.push(o)});return NIDX}
+const nPerso=()=>S.core.nuFoods||(S.core.nuFoods=[]);
+const nRecs=()=>S.core.nuRecs||(S.core.nuRecs=[]);
+function nFood(id){if(!id)return null;if(id[0]==='p'){const p=nPerso().find(x=>x.id===id);return p?{...p,t:nrm(p.n)}:null}return nIdx().by[id]||null}
+const NKW=(n,re)=>re.test(nrm(n));
+/* groupe NOVA estimé (Open Food Facts fournira le vrai groupe pour les produits scannés) */
+function nNova(f){if(!f)return 3;if(f.nova)return f.nova;const g=f.grp||'',n=f.n||'';
+ if(NKW(n,/fait maison/))return 3;
+ if(/^01/.test(g))return 4;
+ if(g==='0202')return NKW(n,/frit|chips|prefrit|flocon|noisette|dauphine|rosti|croquette/)?4:1;
+ if(['0201','0203','0204','0205'].includes(g))return NKW(n,/sirop|confit|sale|grille sale|appertis|conserve|en boite/)?3:1;
+ if(g==='0301')return NKW(n,/cuisin|prepare|aromatis|instantane|express/)?4:1;
+ if(g==='0302')return NKW(n,/de mie|brioch|burger|hot dog|grille|biscotte|preemballe|industriel/)?4:3;
+ if(g==='0303')return 4;if(g==='0304')return 2;if(g==='0305')return 4;
+ if(['0401','0402','0405','0406','0407','0408','0410'].includes(g))return NKW(n,/pane|nugget|cordon|beignet|marine|preemballe|surimi/)?4:NKW(n,/fume/)?3:1;
+ if(g==='0403'||g==='0404')return NKW(n,/knack|cervelas|mortadelle|pate|rillette|mousse|bacon|nugget|soja|vegetal/)?4:3;
+ if(g==='0409')return NKW(n,/surimi|pane|beignet|fourre/)?4:3;
+ if(g==='0501')return NKW(n,/aromatis|chocolat|fraise|vanille|boisson/)?4:1;
+ if(g==='0502')return NKW(n,/nature/)&&!NKW(n,/sucre|aromatis/)?1:4;
+ if(g==='0503')return NKW(n,/fondu|tartiner|aperitif|vegetal/)?4:3;
+ if(g==='0504')return 3;if(g==='0601')return 1;
+ if(g==='0602')return NKW(n,/pur jus|fait maison|frais|the|cafe|infusion/)&&!NKW(n,/nectar|concentre|sucre|edulcor/)?1:4;
+ if(g==='0603')return NKW(n,/vin|biere|cidre/)?3:4;
+ if(g==='0701')return 2;if(g==='0702')return NKW(n,/noir/)&&!NKW(n,/fourr|fruit|lait/)?3:4;if(g==='0704')return 3;
+ if(g==='0707')return NKW(n,/flocon|muesli/)&&!NKW(n,/croustill|sucre|chocolat|miel/)?1:4;
+ if(/^07/.test(g)||/^08/.test(g))return 4;
+ if(g==='0901'||g==='0902'||g==='0904')return 2;if(g==='0903'||g==='0905')return 4;
+ if(g==='1001')return 4;if(g==='1002')return 3;if(g==='1003'||g==='1008'||g==='1009'||g==='1010')return 4;
+ if(g==='1004')return 2;return 1}
+/* catégories utiles au score */
+function nCat(f){const g=f.grp||'',n=nrm(f.n||'');const o={};
+ o.veg=['0201','0203','0204'].includes(g)&&!/jus|sirop|confit|chips|frit/.test(n);o.leg=g==='0203';
+ o.plant=/^02|^030[1-4]|^1006|^1005/.test(g);o.cer=/^030[1-4]/.test(g);
+ o.whole=/complet|integral|avoine|seigle|quinoa|sarrasin|boulgour|son de/.test(n)||g==='0203';
+ o.fish=/^040[5-9]/.test(g)&&!/crevette|moule|calmar|encornet|coquille|huitre|crabe|homard|langoust|poulpe|seiche|bulot|surimi/.test(n);
+ o.sea=/^040[5-9]/.test(g);o.fatfish=o.sea&&((f.v.epa||0)+(f.v.dha||0))>=1;
+ o.charc=g==='0403'||/jambon|lardon|bacon|saucisson|chorizo/.test(n);
+ o.red=(g==='0401'||g==='0402')&&/boeuf|veau|agneau|mouton|porc|cheval|chevreuil|sanglier|gibier|bison/.test(n)&&!o.charc;
+ o.poul=(g==='0401'||g==='0402')&&/poulet|dinde|canard|volaille|pintade|caille|lapin|oie/.test(n);
+ o.egg=g==='0410';o.dairy=/^050/.test(g);
+ o.nitr=o.charc&&!/sans nitrite|fraiche|crue de/.test(n)&&!/toulouse|chipolata|merguez/.test(n);
+ o.skip=/^(0601|1004|1005|1006)$/.test(g);return o}
+const NADD_RED=['E249','E250','E251','E252','E951','E150D','E320','E171'];
+const NADD_OR=['E471','E472','E460','E461','E462','E463','E464','E465','E466','E468','E433','E407','E412','E414','E415','E340','E338','E339','E341','E450','E451','E452','E331','E950','E955','E954','E968','E620','E621','E622','E623','E624','E625','E210','E211','E212','E213','E220','E221','E222','E223','E224','E226','E227','E228','E321','E310','E311','E312','E150C','E102','E104','E110','E122','E124','E129','E120'];
+const nAddLvl=c=>{const C=String(c).toUpperCase().replace(/\s/g,'');const b=C.replace(/[A-F]$/,m=>C.startsWith('E150')?m:'');if(NADD_RED.includes(C)||NADD_RED.includes(b))return 2;if(NADD_OR.includes(C)||NADD_OR.includes(b)||NADD_OR.includes(C.slice(0,4)))return 1;return 0};
+/* une ligne mangée : instantané des valeurs pour 100 g, pour rester juste même hors ligne */
+function nSnap(f,g,o={}){return {fid:f.id,n:f.n,g:Math.max(0,Math.round(g)),v:{...f.v},grp:f.grp||'',nova:nNova(f),add:f.add||[],mk:f.mk||[],cu:o.cu||'',or:o.or||'',bio:!!o.bio,sn:!!o.sn}}
+function nFlat(items){const out=[];(items||[]).forEach(it=>{if(it.kind==='rec'){(it.ings||[]).forEach(x=>out.push({...x,g:x.g*(it.port||1),cu:x.cu||it.cu||'',cont:it.cont||''}))}else out.push(it)});return out}
+function nTot(items){const t={g:0};NCOLS.forEach(c=>t[c]=0);nFlat(items).forEach(x=>{t.g+=x.g;NCOLS.forEach(c=>{if(x.v[c])t[c]+=x.v[c]*x.g/100})});return t}
+const nKcal=items=>nTot(items).kcal;
+/* objectif */
+function nTarget(){const n=S.core.nutri||{};return n.kcal||nEstim().kcal}
+const nProtT=()=>Math.round(1.8*BW());
+function nEstim(){const p=S.core.profile,n=S.core.nutri||{};const bmr=10*BW()+6.25*(p.taille||180)-5*(p.age||30)+(p.sexe==='F'?-161:5);
+ const d0=dstr(addDays(new Date(),-28));const nb=allSessions().filter(s=>s.d&&s.d>=d0).length/4;
+ const fa=nb<2?1.4:nb<4?1.55:nb<6?1.7:1.85;const goal=n.goal||'maintien';const k=bmr*fa*(goal==='perte'?0.85:goal==='prise'?1.08:1);
+ return {kcal:Math.round(k/50)*50,bmr:Math.round(bmr),fa,nb:Math.round(nb*10)/10,goal}}
+/* ---------- score ---------- */
+const lin=(x,good,bad)=>good===bad?(x<=good?1:0):clamp((x-bad)/(good-bad),0,1);
+const CUP={cru:4,eau:4,vap:4,four:3,poele:3,micro:3.5,grill:1.5,fume:1.5,frit:1};
+const CUL={cru:'Cru',eau:'À l’eau',vap:'Vapeur',four:'Four',poele:'Poêle',micro:'Micro-ondes',grill:'Grill, barbecue',fume:'Fumé',frit:'Friture'};
+function nCuOf(x){if(x.cu)return x.cu;const n=nrm(x.n);if(/frit|frite|beignet|pane/.test(n))return 'frit';if(/fume/.test(n))return 'fume';if(/grille|barbecue/.test(n))return 'grill';if(/vapeur/.test(n))return 'vap';if(/bouilli|cuit a l eau|poche/.test(n))return 'eau';if(/roti|four/.test(n))return 'four';if(/poele|saute/.test(n))return 'poele';if(/cru|crue/.test(n)||/^0204|^0205|^0501|^0502/.test(x.grp))return 'cru';return ''}
+const ORP={fr:4,ue:3,hors:1};const ORL={fr:'France',ue:'Union européenne',hors:'Hors UE'};
+function nMealScore(items,dayK){const F=nFlat(items);const T=nTot(items);const K=T.kcal;const kt=nTarget(),pt=nProtT();
+ const s=clamp((dayK||K)/kt,.08,1);const C=[];const add=(k,l,max,r,txt,red,grp)=>C.push({k,l,max,pts:Math.round(max*r*10)/10,r,txt,red:!!red,grp});
+ if(!F.length||K<=0)return null;
+ const cats=F.map(x=>nCat({...x,v:x.v}));
+ // Mon assiette
+ const rP=T.prot/(pt*s);add('prot','Protéines',15,lin(rP,.9,.35),`${fr(T.prot)} g pour ce repas, repère ${fr(pt*s)} g`,false,'a');
+ const vegG=F.reduce((a,x,i)=>a+(cats[i].veg?x.g:0),0);
+ add('veg','Végétaux et fibres',10,.6*lin(T.fib,30*s,8*s)+.4*lin(vegG,400*s,0),`${fr(T.fib,1)} g de fibres, ${fr(vegG)} g de légumes, fruits ou légumineuses`,false,'a');
+ const sucL=Math.max(0,T.suc-T.lac);
+ add('glu','Qualité des glucides',8,T.gluc<10?1:.6*lin(T.fib/T.gluc,.12,.03)+.4*lin(sucL/T.gluc,.2,.6),T.gluc<10?'Peu de glucides dans ce repas':`${Math.round(sucL/T.gluc*100)} % de sucres (hors lactose) dans les glucides, ${fr(T.fib/T.gluc*100)} g de fibres pour 100 g de glucides`,false,'a');
+ const agsP=T.ags*9/K*100;const lr=T.ala>.05?T.la/T.ala:(T.la<1?0:20);const rAgs=lin(agsP,12,15);
+ add('lip','Qualité des graisses',8,T.lip<3?1:.6*rAgs+.4*lin(lr,5,10),T.lip<3?'Peu de graisses':`Graisses saturées : ${fr(agsP)} % des calories · oméga-6 / oméga-3 : ${T.ala>.05?fr(lr,1):'non mesurable'}`,T.lip>=3&&rAgs===0,'a');
+ const rSel=lin(T.sel,5*s,8*s);add('sel','Sel',7,rSel,`${fr(T.sel,1)} g, repère ${fr(5*s,1)} g au maximum pour ce repas`,rSel===0,'a');
+ const rSuc=lin(sucL,75*s,100*s);add('suc','Sucres',7,rSuc,`${fr(sucL)} g hors lactose, repère ${fr(75*s)} g au maximum`,rSuc===0,'a');
+ // Qualité et sécurité
+ const NP={1:15,2:11,3:6,4:0};let kn=0,k4=0,pn=0;F.forEach(x=>{const k=(x.v.kcal||0)*x.g/100;kn+=k;pn+=k*NP[x.nova||3];if((x.nova||3)===4)k4+=k});
+ const sh4=kn?k4/kn:0;add('nova','Transformation',15,kn?pn/kn/15:1,`${Math.round(sh4*100)} % des calories ultra-transformées (NOVA 4)`,sh4>=.15,'q');
+ let red=[],nor=0;F.forEach((x,i)=>{if(cats[i].nitr&&!x.sn)red.push('nitrites ('+x.n.split(',')[0]+')');(x.add||[]).forEach(c=>{const l=nAddLvl(c);if(l===2)red.push(c);else if(l===1)nor++})});
+ add('add','Additifs',8,red.length?0:Math.max(.25,1-nor*.19),red.length?'À éviter : '+[...new Set(red)].join(', '):nor?`${nor} additif${nor>1?'s':''} à limiter`:'Rien à signaler',!!red.length,'q');
+ let gP=0,gt=0;F.forEach((x,i)=>{if(cats[i].skip)return;gt+=x.g;gP+=x.g*(cats[i].plant?(x.bio?4:1.5):3)});
+ add('pest','Pesticides',4,gt?gP/gt/4:1,F.some((x,i)=>cats[i].plant&&!x.bio)?'Végétaux non bio : résidus possibles':'Végétaux bio ou repas surtout animal',false,'q');
+ let cP=0,ct=0;F.forEach(x=>{const k=(x.v.kcal||0)*x.g/100,c=nCuOf(x);if(!k)return;ct+=k;cP+=k*(CUP[c]||3.5)});
+ const cus=[...new Set(F.map(nCuOf).filter(c=>c&&c!=='cru'))];add('cui','Mode de cuisson',4,ct?cP/ct/4:1,cus.length?cus.map(c=>CUL[c]).join(', '):'Cru ou non précisé',false,'q');
+ let oP=0,ot=0;F.forEach((x,i)=>{if(cats[i].skip)return;ot+=x.g;oP+=x.g*Math.min(4,(ORP[x.or]||2)+(x.bio?1:0))});
+ const ors=[...new Set(F.map(x=>x.or).filter(Boolean))];add('ori','Origine et labels',4,ot?oP/ot/4:1,ors.length?ors.map(o=>ORL[o]).join(', '):'Origine non précisée',false,'q');
+ const pl=F.some(x=>x.cont==='plastique');add('emb','Emballage',2,pl?0:1,pl?'Réchauffé dans du plastique':F.some(x=>x.cont==='verre')?'Boîte en verre':'Rien à signaler',false,'q');
+ const sum=C.reduce((a,c)=>a+c.pts,0),max=C.reduce((a,c)=>a+c.max,0);const raw=Math.round(sum/max*100);const reds=C.filter(c=>c.red);
+ return {raw,score:reds.length&&raw>75?75:raw,capped:reds.length&&raw>75,reds,crit:C,kcal:K,T}}
+function nDayData(d){const w=S.weeks[wkey(pdate(d))];return w&&w.food?w.food[d]:null}
+function nDayScore(d){const e=nDayData(d);if(!e||!e.items||!e.items.length)return null;const T=nTot(e.items);const kt=nTarget();
+ const ms=NSLOTS.map(([k])=>{const it=e.items.filter(x=>x.slot===k);return it.length?nMealScore(it):null}).filter(Boolean);if(!ms.length)return null;
+ const kk=ms.reduce((a,m)=>a+m.kcal,0);const avg=kk?ms.reduce((a,m)=>a+m.score*m.kcal,0)/kk:0;
+ const F=nFlat(e.items);let kn=0,k4=0;F.forEach(x=>{const k=(x.v.kcal||0)*x.g/100;kn+=k;if((x.nova||3)===4)k4+=k});
+ const sucL=Math.max(0,T.suc-T.lac);
+ const D=[['kcal','Calories par rapport à ma cible',12,lin(Math.abs(T.kcal-kt)/kt,.1,.2),`${fr(T.kcal)} kcal pour une cible de ${fr(kt)}`],['prot','Protéines de la journée',10,lin(T.prot/BW(),1.6,1.2),`${fr(T.prot)} g, soit ${fr(T.prot/BW(),1)} g par kg`],['sel','Sel de la journée',8,lin(T.sel,5,8),`${fr(T.sel,1)} g (5 g au maximum)`],['suc','Sucres de la journée',6,lin(sucL,75,100),`${fr(sucL)} g hors lactose (moins de 75 g)`],['upf','Part d’ultra-transformés',4,lin(kn?k4/kn:0,.15,.35),`${Math.round((kn?k4/kn:0)*100)} % des calories`]].map(([k,l,max,r,txt])=>({k,l,max,r,pts:Math.round(max*r*10)/10,txt}));
+ const score=Math.round(.6*avg+D.reduce((a,c)=>a+c.pts,0));return {score,avg:Math.round(avg),D,ms,T,done:!!e.done}}
+/* semaine : moyenne des journées complètes + équilibre */
+const NREF={fe:11,mg:420,ca:950,k:3500,zn:11,vitd:15,vitc:110,b9:330,b12:4,vita:750,iode:150,se:70,vite:10.5};
+const NREFL={fe:'Fer',mg:'Magnésium',ca:'Calcium',k:'Potassium',zn:'Zinc',vitd:'Vitamine D',vitc:'Vitamine C',b9:'Folates (B9)',b12:'Vitamine B12',vita:'Vitamine A',iode:'Iode',se:'Sélénium',vite:'Vitamine E'};
+function nWeekScore(key=curKey()){const m=key===curKey()?monday(new Date()):null;const w=S.weeks[key];if(!w||!w.food)return null;
+ const days=Object.keys(w.food).filter(d=>w.food[d]&&w.food[d].done&&w.food[d].items&&w.food[d].items.length).sort();if(!days.length)return null;
+ const ds=days.map(nDayScore).filter(Boolean);const avg=ds.reduce((a,x)=>a+x.score,0)/ds.length;
+ const all=days.flatMap(d=>w.food[d].items);const F=nFlat(all);const T=nTot(all);const n=days.length;
+ const MI=nMicro(key);const cv=MI?MI.rows.filter(r=>r.st!=='nd'):[];const cov=cv.map(r=>[r.k,Math.min(1,r.cov)]);const covM=cov.length?cov.reduce((a,x)=>a+x[1],0)/cov.length:1;
+ let red=0,charc=0;const meals=new Set(),fat=new Set(),src=new Set();
+ F.forEach(x=>{const c=nCat(x);if(c.red)red+=x.g;if(c.charc)charc+=x.g;if(c.fish||c.sea)meals.add(x._d||'');if(c.red||c.charc)src.add('viande');if(c.poul)src.add('volaille');if(c.sea)src.add('poisson');if(c.egg)src.add('oeufs');if(c.dairy)src.add('laitiers');if(c.leg)src.add('légumineuses')});
+ days.forEach(d=>NSLOTS.forEach(([s])=>{const it=nFlat(w.food[d].items.filter(x=>x.slot===s));if(it.some(x=>nCat(x).sea))meals.add(d+s);if(it.some(x=>nCat(x).fatfish))fat.add(d+s)}));meals.delete('');
+ const sc=7/n;const om=(T.epa+T.dha)*sc;const fishN=Math.round(meals.size*sc),fatN=Math.round(fat.size*sc);
+ const naK=T.k?(T.na/23)/(T.k/39):0;
+ const B=[['vit','Vitamines et minéraux',10,lin(covM,.9,.6),`${Math.round(covM*100)} % de mes besoins couverts en moyenne`],
+  ['om3','Oméga-3 et poisson',8,.5*lin(om,3.5,0)+.25*lin(fishN,2,0)+.25*lin(fatN,1,0),`Au rythme actuel : ${fr(om,1)} g d’EPA + DHA sur 7 jours (3,5 g visés), ${fishN} repas de poisson ou fruits de mer dont ${fatN} gras`],
+  ['vr','Viande rouge et charcuterie',8,.5*lin(red*sc,500,750)+.5*lin(charc*sc,150,300),`Au rythme actuel sur 7 jours : viande rouge ${fr(red*sc)} g, charcuterie ${fr(charc*sc)} g`],
+  ['fib','Fibres en moyenne',6,lin(T.fib/n,30,20),`${fr(T.fib/n)} g par jour`],
+  ['div','Diversité des protéines',4,lin(src.size,5,2),`${src.size} familles : ${[...src].join(', ')||'aucune'}`],
+  ['nak','Sodium / potassium',4,naK?lin(naK,1,2):1,naK?`Rapport ${fr(naK,1)} (1 au maximum)`:'Non mesurable']].map(([k,l,max,r,txt])=>({k,l,max,r,pts:Math.round(max*r*10)/10,txt}));
+ const bs=B.reduce((a,c)=>a+c.pts,0);const score=Math.round(avg*.5+bs/40*50);
+ return {score,avg:Math.round(avg),B,n,ds,days,cov}}
+const nCol=v=>v==null?'var(--dim)':v>=80?'#35e08a':v>=65?'#ffd36b':v>=50?'#ff9a3c':'#ff5f7a';
+const LOCK='<svg viewBox="0 0 24 24" style="width:16px;height:16px;vertical-align:-2px;fill:none;stroke:currentColor;stroke-width:2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+/* ---------- recettes de départ (quantités provisoires par portion) ---------- */
+const NSEED=[
+ {n:'Bœuf, purée, petits pois-carottes, sauce poivre',ty:'repas',cu:'poele',cons:4,ings:[['c6251',150],['c4003',250],['c19016',60],['c16400',10],['c20353',80],['c20037',80],['c11015',1],['c11014',3],['c11058',1.5]]},
+ {n:'Pâtes poulet, épinards, tomates cerises, pesto',ty:'repas',cu:'poele',cons:4,ings:[['c36018',150],['c9877',250],['c20172',100],['c20059',60],['c11179',20],['c20151',5],['c11000',3],['c11035',1]]},
+ {n:'Riz, crevettes, légumes, sauce tomate',ty:'repas',cu:'poele',cons:2,ings:[['c9125',250],['c10007',150,['c10037','c36018']],['c20088',80],['c20021',80],['c20035',40],['c20037',40],['c20137',100],['c11000',3],['c17270',8],['c11070',1]]},
+ {n:'Wrap poulet, haricots rouges, crudités, St Môret',ty:'repas',cu:'poele',cons:2,ings:[['c7815',120],['c36018',120,['c36306']],['c20524',80],['c20385',60],['c20171',30],['c12068',30],['c20151',5],['c11049',1],['c20238',20]]},
+ {n:'Saucisse, lentilles, carottes',ty:'repas',cu:'poele',cons:4,ings:[['c20587',200],['c30011',120,['c30130']],['c20353',100],['c20035',40],['c11021',10],['c17270',5],['c11070',1],['c11058',1]]},
+ {n:'Omelette ou frittata, légumes, féculent léger',ty:'repas',cu:'four',cons:4,ings:[['c22000',165],['c4003',150,['c4102','c9341']],['c20059',50],['c20125',60],['c19999',50],['c12118',15],['c11003',3],['c17270',8],['c11058',1]]},
+ {n:'Milk-shake banane, avoine, cacahuète',ty:'collation',cu:'cru',cons:0,ings:[['b:whey',30],['c19016',300],['c13005',120],['c32140',40],['c15202',15]]},
+ {n:'Milk-shake fruits rouges, menthe, citron',ty:'collation',cu:'cru',cons:0,ings:[['b:whey',30],['c19016',300],['c13015',120],['c11027',2],['c2007',10]]},
+ {n:'Milk-shake mangue, épinards, gingembre',ty:'collation',cu:'cru',cons:0,ings:[['b:whey',30],['c19016',300],['c13025',120,['c13002']],['c20059',30],['c11074',3]]},
+ {n:'Sandwich protéiné',ty:'collation',cu:'cru',cons:1,ings:[['c7110',80],['c28900',40],['c22010',50],['c12068',20],['c20171',15],['c11015',.5],['c11049',.5]]},
+ {n:'Plateau amélioré',ty:'collation',cu:'cru',cons:2,ings:[['c22010',100],['c13039',150,['c13037','c13021']],['c31074',20],['c15000',15],['c15054',15],['c20009',80],['c20019',80],['c20045',30],['c20014',30],['c17130',5]]},
+ {n:'Muesli maison (sec ou overnight)',ty:'collation',cu:'cru',cons:2,ings:[['c32140',50],['c15000',10],['c15054',10],['c31074',10],['c19016',150],['c13005',100,['c13039','c13037','c13015','c13021']],['b:lin',10,['c15047']]]}];
+function nEnsure(){if(!S.core.nutri)S.core.nutri={};if(S.core.nuSeed)return;const R=nRecs();
+ NSEED.forEach(r=>R.push({id:'r'+uid(),n:r.n,ty:r.ty,cu:r.cu,cons:r.cons,cont:'',prov:1,ings:r.ings.map(([fid,g,alt])=>({fid,g,alt:alt||[]}))}));
+ S.core.nuSeed=1;touch('core')}
+function nRecItems(r,port=1,choice={}){return r.ings.map((x,i)=>{const fid=choice[i]||x.fid;const f=nFood(fid);return f?nSnap(f,x.g,{cu:r.cu}):null}).filter(Boolean)}
+function nRecTot(r){return nTot(nRecItems(r))}
+/* ---------- habitudes ---------- */
+function nHabit(fid){return (S.core.nuHab||{})[fid]}
+function nHabAdd(fid,g,slot){const H=S.core.nuHab||(S.core.nuHab={});const h=H[fid]||(H[fid]={c:0,g:0,s:{}});h.c++;h.g=h.g?Math.round(h.g*.6+g*.4):Math.round(g);h.s[slot]=(h.s[slot]||0)+1;h.t=Date.now()}
+const NPORT={'0201':150,'0202':200,'0203':150,'0204':150,'0205':25,'0301':200,'0302':60,'0401':130,'0402':130,'0403':50,'0405':130,'0406':130,'0407':120,'0410':110,'0501':250,'0502':125,'0503':30,'0504':20,'0601':250,'0602':200,'0701':10,'0702':20,'0706':30,'0707':40,'0901':10,'0902':10,'1001':20,'1002':10,'1005':1,'1006':3,'1008':30};
+const nPortion=f=>{const h=nHabit(f.id);return h&&h.g?h.g:(f.port||NPORT[f.grp]||100)};
+/* ---------- carte « Mon alimentation » ---------- */
+function nDay(){return NDAY||today()}
+function nRec(d,create){const w=W(wkey(pdate(d)));w.food=w.food||{};let e=w.food[d];if(!e&&create)e=w.food[d]={items:[]};if(e&&!e.items&&create)e.items=[];return e}
+function nSave(d){const k=wkey(pdate(d)),w=W(k),e=w.food&&w.food[d];if(e&&e.items){const T=nTot(e.items);e.kcal=Math.round(T.kcal);e.prot=Math.round(T.prot);e.gluc=Math.round(T.gluc);e.lip=Math.round(T.lip);const s=nDayScore(d);e.sc=s?s.score:null}touch(k)}
+function nTileTxt(fd){if(fd.items&&fd.items.length){const s=fd.sc;return s!=null?s+'/100':fr(fd.kcal||0)+' kcal'}return fd.kcal!=null?fr(fd.kcal)+' kcal':FOODQ[fd.q]}
+function nBar(v,max,col){const p=max?clamp(v/max,0,1.2):0;return `<div style="height:8px;border-radius:5px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:5px"><i style="display:block;height:100%;width:${Math.min(100,p*100)}%;background:${p>1.1?'#ff9a3c':col};box-shadow:0 0 8px ${col}"></i></div>`}
+function nuCard(){nEnsure();const d=nDay(),td=today(),y=dstr(addDays(new Date(),-1));const e=nDayData(d);const its=(e&&e.items)||[];
+ const T=nTot(its),kt=nTarget(),pt=nProtT();const ds=nDayScore(d);
+ let h=`<section class="card" style="--c:${NUC}"><div class="h2">Mon alimentation<span class="chips nuday" style="--c:${NUC}"><button class="chip ${d===y?'on':''}" data-a="nuDay" data-v="${y}">Hier</button><button class="chip ${d===td?'on':''}" data-a="nuDay" data-v="${td}">Aujourd’hui</button></span></div>`;
+ if(e&&!its.length&&e.kcal!=null)h+=`<p class="tiny" style="margin:0 0 8px">Saisie simple : ${fr(e.kcal)} kcal. Les aliments ajoutés ci-dessous la remplaceront.</p>`;
+ h+=`<div class="sleepscore"><button style="background:none;border:0;padding:0;cursor:pointer;text-align:left;color:inherit" data-a="nuDet" data-v="day" ${ds?'':'disabled'}><div class="big" style="color:${nCol(ds&&ds.score)};text-shadow:0 0 14px ${nCol(ds&&ds.score)}">${ds?ds.score:'–'}</div><div class="tiny">${ds?'note du jour / 100 ›':'note du jour'}</div></button><div class="grow" style="flex:1">
+ <div class="between tiny"><span>${fr(T.kcal)} / ${fr(kt)} kcal</span><span>${kt-T.kcal>0?'reste '+fr(kt-T.kcal):'cible atteinte'}</span></div>${nBar(T.kcal,kt,NUC)}
+ <div class="between tiny" style="margin-top:8px"><span style="color:#ff6fae">Protéines ${fr(T.prot)} / ${pt} g</span><span style="color:#ffd36b">G ${fr(T.gluc)} g</span><span style="color:#7fd8ff">L ${fr(T.lip)} g</span></div>${nBar(T.prot,pt,'#ff6fae')}</div></div>`;
+ NSLOTS.forEach(([k,l])=>{const it=its.map((x,i)=>[x,i]).filter(([x])=>x.slot===k);const ms=it.length?nMealScore(it.map(a=>a[0])):null;const yE=nDayData(dstr(addDays(pdate(d),-1)));const yHas=yE&&yE.items&&yE.items.some(x=>x.slot===k);
+  h+=`<div class="nuslot"><div class="between"><b>${l}</b>${ms?`<button class="tiny nusc" data-a="nuDet" data-v="${k}">${fr(ms.kcal)} kcal · <b style="color:${nCol(ms.score)}">${ms.capped?LOCK+' ':''}${ms.score}/100</b> ›</button>`:''}</div>`+
+  it.map(([x,i])=>`<button class="nuit" data-a="nuItem" data-i="${i}"><span class="grow">${esc(x.n)}${x.kind==='rec'?`<small>${fr(x.port,1)} portion${x.port>1?'s':''}${x.choice&&Object.keys(x.choice).length?' · variante':''}</small>`:`<small>${fr(x.g)} g${x.bio?' · bio':''}${x.or?' · '+ORL[x.or]:''}</small>`}</span><span class="tiny">${fr(nKcal([x]))} kcal</span></button>`).join('')+
+  `<div class="chips" style="margin-top:6px"><button class="chip" data-a="nuAdd" data-s="${k}">+ Ajouter</button>${!it.length&&yHas?`<button class="chip" data-a="nuLikeY" data-s="${k}">Comme la veille</button>`:''}</div></div>`});
+ h+=`<button class="btn wide ${e&&e.done?'pri':''}" style="margin-top:14px" data-a="nuDone">${e&&e.done?'✓ Journée complète, comptée dans mes stats':'J’ai tout saisi pour cette journée'}</button>
+ <div class="between" style="margin-top:10px"><button class="btn sm ghost" data-a="nuWeek">Ma semaine alimentaire ›</button><button class="btn sm ghost" data-a="nuPlanGo">Recettes et objectif ›</button></div></section>`;return h}
+/* ---------- feuilles ---------- */
+function nSearch(q){const I=nIdx();const Q=nrm(q).split(' ').filter(Boolean);if(!Q.length)return [];
+ const recs=nRecs().filter(r=>Q.every(t=>nrm(r.n).includes(t))).map(r=>({rec:r}));
+ const per=nPerso().filter(p=>Q.every(t=>nrm(p.n).includes(t))).map(p=>({f:{...p}}));
+ let L=I.list.filter(o=>Q.every(t=>o.t.includes(t)));
+ if(L.length<8)L=L.concat(I.list.filter(o=>!L.includes(o)&&fscore(q,o.n)>0).slice(0,30));
+ const H=S.core.nuHab||{};L.sort((a,b)=>((H[b.id]||{}).c||0)-((H[a.id]||{}).c||0)||(a.t.startsWith(Q[0])?0:1)-(b.t.startsWith(Q[0])?0:1)||(a.n.length-b.n.length));
+ return recs.concat(per,L.slice(0,40).map(f=>({f})))}
+function nLi(r){if(r.rec){const T=nRecTot(r.rec);return `<button class="li" style="--c:${NUC}" data-a="nuPickRec" data-id="${r.rec.id}"><span class="dot"></span><span class="grow"><b>${esc(r.rec.n)}</b><small>Ma recette · ${fr(T.kcal)} kcal · ${fr(T.prot)} g de protéines par portion</small></span></button>`}
+ const f=r.f,h=nHabit(f.id);return `<button class="li" style="--c:${f.id[0]==='p'?'var(--neon)':'rgba(255,255,255,.35)'}" data-a="nuPick" data-id="${f.id}"><span class="dot"></span><span class="grow"><b>${esc(f.n)}</b><small>${fr(f.v.kcal||0)} kcal · P ${fr(f.v.prot||0,1)} g pour 100 g${h?` · d’habitude ${fr(h.g)} g`:''}${f.id[0]==='p'?' · mon aliment':f.base?' · valeur moyenne':''}</small></span></button>`}
+function nAddList(){const f=FORM,q=String(f.q||'').trim();if(q)return (nSearch(q).map(nLi).join('')||'<p class="empty">Aucun aliment trouvé. Je peux le créer.</p>');
+ const H=S.core.nuHab||{};const fav=Object.keys(H).map(id=>[id,H[id]]).filter(([id])=>nFood(id)).sort((a,b)=>((b[1].s[f.slot]||0)*3+b[1].c)-((a[1].s[f.slot]||0)*3+a[1].c)).slice(0,8);
+ const recs=nRecs().slice().sort((a,b)=>((f.slot==='col'||f.slot==='pdj')===(b.ty==='collation'))-((f.slot==='col'||f.slot==='pdj')===(a.ty==='collation')));
+ return (fav.length?`<div class="h3">Mes habitudes</div><div class="list">${fav.map(([id])=>nLi({f:nFood(id)})).join('')}</div>`:'')+(f.mode==='rec'?'':`<div class="h3">Mes recettes</div><div class="list">${recs.map(r=>nLi({rec:r})).join('')}</div>`)}
+function shNuAdd(){const f=FORM;return `<h2>${f.mode==='rec'?'Ajouter un ingrédient':'Ajouter · '+esc(NSLOTN[f.slot]||'')}</h2><input type="search" placeholder="Rechercher un aliment ou une recette" value="${esc(f.q||'')}" data-in="nt" data-f="q" autocomplete="off"><div id="nuList" class="list" style="margin-top:6px">${nAddList()}</div><button class="btn wide" style="margin-top:12px" data-a="nuFoodNew">+ Créer un aliment</button><p class="tiny" style="margin-top:10px">Aliments : table Ciqual 2025 de l’ANSES. Le scan des codes-barres arrive à l’étape 2.</p>`}
+function nPrev(items){const T=nTot(items);return `<div class="g3" style="margin-top:12px;text-align:center"><div><b class="num" style="font-size:22px;color:${NUC}">${fr(T.kcal)}</b><div class="tiny">kcal</div></div><div><b class="num" style="font-size:22px;color:#ff6fae">${fr(T.prot,1)}</b><div class="tiny">protéines (g)</div></div><div><b class="num" style="font-size:22px;color:#ffd36b">${fr(T.gluc,1)}</b><div class="tiny">glucides (g)</div></div></div>`}
+function shNuQty(){const f=FORM,food=nFood(f.fid);if(!food)return '<p class="empty">Aliment introuvable.</p>';const c=nCat(food),h=nHabit(food.id),base=nPortion(food);const g=f.g;
+ const it=nSnap(food,g,f);const raw=/^(0204|0205|0501|0502|0503|0601|0602|0603|07|1004|1005|1006|0902|0901)/.test(food.grp||'');
+ return `<h2>${esc(food.n)}</h2><p class="tiny" style="margin:-6px 0 8px">${esc(food.gn||'Mon aliment')} · ${fr(food.v.kcal||0)} kcal pour 100 g · NOVA ${nNova(food)}</p>
+ ${h?`<button class="btn wide ${Math.round(g)===h.g?'pri':''}" style="--c:${NUC}" data-a="nuG" data-v="${h.g}">Comme d’habitude · ${fr(h.g)} g</button>`:''}
+ <div class="chips" style="margin-top:10px;--c:${NUC}">${[.5,1,1.5,2].map(m=>`<button class="chip ${Math.round(g)===Math.round(base*m)?'on':''}" data-a="nuG" data-v="${Math.round(base*m)}">${m===1?'1 portion':m===.5?'½ portion':fr(m,1)+' portions'} · ${fr(base*m)} g</button>`).join('')}</div>
+ <label class="f">Quantité (g)</label><div class="stepper"><button data-a="nuGd" data-d="-0.1" aria-label="Un peu moins">−</button><input inputmode="decimal" value="${frIn(g,0)}" data-in="nt" data-f="g"><button data-a="nuGd" data-d="0.1" aria-label="Un peu plus">+</button></div><p class="tiny">− et + : un peu moins ou un peu plus (10 %).</p>
+ <div id="nuPrev">${nPrev([it])}</div>
+ <button class="tgtb tiny" style="display:block;margin-top:10px;color:var(--dim)" data-a="nuOpt">${f.opt?'Masquer les détails ⌃':'Cuisson, origine, bio… ⌄'}</button>
+ ${f.opt?`${raw?'':`<label class="f">Cuisson</label><div class="chips" style="--c:${NUC}">${Object.keys(CUL).map(k=>`<button class="chip ${f.cu===k?'on':''}" data-a="nuOptSet" data-k="cu" data-v="${k}">${CUL[k]}</button>`).join('')}</div>`}
+ <label class="f">Origine</label><div class="chips" style="--c:${NUC}">${Object.keys(ORL).map(k=>`<button class="chip ${f.or===k?'on':''}" data-a="nuOptSet" data-k="or" data-v="${k}">${ORL[k]}</button>`).join('')}</div>
+ <div class="chips" style="margin-top:10px;--c:${NUC}"><button class="chip ${f.bio?'on':''}" data-a="nuOptSet" data-k="bio" data-v="1">Bio</button>${c.nitr?`<button class="chip ${f.sn?'on':''}" data-a="nuOptSet" data-k="sn" data-v="1">Sans nitrite</button>`:''}</div>`:''}
+ <button class="btn pri wide" style="margin-top:16px;--c:${NUC}" data-a="nuQtySave">${f.mode==='rec'?'Ajouter à la recette':f.i!=null?'Enregistrer':'Ajouter'}</button>${f.i!=null&&f.mode!=='rec'?'<button class="btn wide dang" style="margin-top:8px" data-a="nuItemDel">Retirer de ce repas</button>':''}`}
+function shNuRec(){const f=FORM,r=nRecs().find(x=>x.id===f.rid);if(!r)return '';const port=f.port||1,ch=f.choice||{};
+ const its=nRecItems(r,1,ch).map(x=>({...x,g:x.g*port,cont:f.cont||''}));const ms=nMealScore(its);
+ return `<h2>${esc(r.n)}</h2>${r.prov?'<p class="tiny" style="margin:-6px 0 8px">Quantités provisoires, à ajuster dans Recettes et objectif.</p>':''}
+ <label class="f">Portions</label><div class="chips" style="--c:${NUC}">${[.5,1,1.5,2].map(m=>`<button class="chip ${port===m?'on':''}" data-a="nuRecSet" data-k="port" data-v="${m}">${m===.5?'½':fr(m,1)}</button>`).join('')}</div>
+ ${r.ings.map((x,i)=>x.alt&&x.alt.length?`<label class="f">Variante</label><div class="chips" style="--c:${NUC}">${[x.fid].concat(x.alt).map(fid=>{const fo=nFood(fid);return fo?`<button class="chip ${(ch[i]||x.fid)===fid?'on':''}" data-a="nuRecAlt" data-i="${i}" data-v="${fid}">${esc(fo.n.split(',')[0])}</button>`:''}).join('')}</div>`:'').join('')}
+ ${r.ty==='repas'?`<label class="f">Réchauffé dans</label><div class="chips" style="--c:${NUC}">${[['verre','Verre'],['plastique','Plastique'],['','Non concerné']].map(([k,l])=>`<button class="chip ${(f.cont||'')===k?'on':''}" data-a="nuRecSet" data-k="cont" data-v="${k}">${l}</button>`).join('')}</div>`:''}
+ ${nPrev(its)}${ms?`<div class="injrow"><span>Note de ce repas</span><b style="color:${nCol(ms.score)}">${ms.capped?LOCK+' ':''}${ms.score}/100</b></div>`:''}
+ <button class="btn pri wide" style="margin-top:14px;--c:${NUC}" data-a="nuRecSave">${f.i!=null?'Enregistrer':'Ajouter'}</button>${f.i!=null?'<button class="btn wide dang" style="margin-top:8px" data-a="nuItemDel">Retirer de ce repas</button>':''}`}
+function nCritList(C){return C.map(c=>`<div class="injrow"><span>${esc(c.l)}<small style="display:block;color:var(--dim);font-size:13px">${esc(c.txt)}</small></span><b class="num" style="color:${c.red?'#ff5f7a':nCol(c.r*100)};white-space:nowrap">${fr(c.pts,1)} / ${c.max}</b></div>`).join('')}
+function shNuDet(){const f=FORM,d=nDay(),e=nDayData(d);if(!e||!e.items)return '';
+ if(f.v==='day'){const s=nDayScore(d);if(!s)return '';return `<h2>Ma note du ${dayLabel(d)}</h2><div class="sleepscore"><div class="big" style="color:${nCol(s.score)}">${s.score}</div><div class="muted">${s.done?'Journée complète, comptée dans mes stats.':'Journée pas encore marquée comme complète : elle ne compte pas encore dans mes stats.'}</div></div>
+ <div class="h3">Mes repas · 60 points</div>${NSLOTS.map(([k,l])=>{const it=e.items.filter(x=>x.slot===k);const m=it.length?nMealScore(it):null;return m?`<button class="injrow" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;color:inherit;cursor:pointer" data-a="nuDet" data-v="${k}"><span>${l}<small style="display:block;color:var(--dim);font-size:13px">${fr(m.kcal)} kcal</small></span><b style="color:${nCol(m.score)}">${m.capped?LOCK+' ':''}${m.score}/100 ›</b></button>`:''}).join('')}<p class="tiny">Moyenne pondérée par les calories : ${s.avg}/100, soit ${fr(s.avg*.6,1)} points.</p>
+ <div class="h3">Totaux de la journée · 40 points</div>${nCritList(s.D)}<button class="btn sm ghost wide" style="margin-top:10px" data-a="nuHow">Comment ma note est calculée ›</button>`}
+ const it=e.items.filter(x=>x.slot===f.v);const m=nMealScore(it);if(!m)return '';
+ return `<h2>${NSLOTN[f.v]} · ${dayLabel(d)}</h2><div class="sleepscore"><div class="big" style="color:${nCol(m.score)}">${m.capped?LOCK:''}${m.score}</div><div class="muted">${m.capped?`Note brute ${m.raw}, plafonnée à 75 à cause de : ${m.reds.map(c=>c.l.toLowerCase()+(c.k==='add'?' ('+c.txt.replace('À éviter : ','')+')':'')).join(', ')}.`:fr(m.kcal)+' kcal'}</div></div>
+ <div class="h3">Mon assiette · 55 points</div>${nCritList(m.crit.filter(c=>c.grp==='a'))}<div class="h3">Qualité et sécurité · 45 points</div>${nCritList(m.crit.filter(c=>c.grp==='q'))}
+ <div class="injrow"><span>Contaminants<small style="display:block;color:var(--dim);font-size:13px">Arrive à l’étape 3 : la note est calculée sur 92 points puis ramenée sur 100.</small></span><b class="tiny">– / 8</b></div><button class="btn sm ghost wide" style="margin-top:10px" data-a="nuHow">Comment ma note est calculée ›</button>`}
+function shNuHow(){return `<h2>Comment ma note est calculée</h2><p class="muted">Chaque critère donne tous ses points quand il est au vert, aucun au rouge, et une part proportionnelle entre les deux.</p>
+ <div class="h3">Note d’un repas</div><p class="tiny"><b>Mon assiette, 55 points</b> : protéines 15 (ma priorité de sportif, récupération et muscles), légumes-fruits-légumineuses et fibres 10 (lien très solide avec la santé du cœur et de l’intestin), qualité des glucides 8, qualité des graisses 8 (graisses saturées, équilibre oméga-6 / oméga-3), sel 7 (tension artérielle, preuve très solide), sucres 7. Les repères sont ramenés à la part du repas dans ma journée.</p>
+ <p class="tiny"><b>Qualité et sécurité, 45 points</b> : transformation 15 (NOVA 1 vert, 2 jaune, 3 orange, 4 rouge), additifs 8, contaminants 8 (étape 3), pesticides 4, mode de cuisson 4, origine et labels 4, emballage 2. Ce bloc pèse un peu moins car il agit surtout à long terme.</p>
+ <p class="tiny"><b>Le cadenas</b> : un excès au rouge (sel, sucres, graisses saturées, ultra-transformés à partir de 15 % des calories, additif à éviter) plafonne la note du repas à 75, pour qu’un gros défaut ne soit pas masqué par le reste. Un manque ponctuel (peu de protéines dans une collation) ne plafonne pas : il se rattrape sur la journée.</p>
+ <div class="h3">Note du jour</div><p class="tiny">60 points pour la moyenne de mes repas (pondérée par leurs calories) et 40 points pour les totaux : calories 12, protéines 10, sel 8, sucres 6, part d’ultra-transformés 4.</p>
+ <div class="h3">Note de la semaine</div><p class="tiny">50 points pour la moyenne de mes journées complètes et 50 pour l’équilibre : vitamines et minéraux 10, oméga-3 et poisson 8, viande rouge et charcuterie 8, fibres 6, diversité des protéines 4, sodium / potassium 4, contaminants 10 (étape 3). L’équilibre parfait ne se juge pas sur un jour mais sur la semaine.</p>
+ <p class="tiny">Sources des repères : OMS, ANSES, PNNS, EFSA, CIRC, étude NutriNet-Santé. Les fiches détaillées « Comprendre » arrivent à l’étape 2.</p>`}
+function shNuWeek(){const k=curKey(),ws=nWeekScore(k);const m=monday(new Date());
+ let h=`<h2>Ma semaine alimentaire</h2>`;
+ const bars=[],labs=[];for(let i=0;i<7;i++){const d=dstr(addDays(m,i)),s=nDayScore(d),e=nDayData(d);bars.push(`<div>${s?`<em>${s.score}</em>`:''}<i style="height:${s?s.score:0}%;background:${s&&e.done?nCol(s.score):'rgba(255,255,255,.25)'}"></i></div>`);labs.push(JOURS[addDays(m,i).getDay()].slice(0,1).toUpperCase())}
+ h+=`<div class="vbars" style="height:80px">${bars.join('')}</div><div class="vlab">${labs.map(l=>`<span>${l}</span>`).join('')}</div><p class="tiny">Barres grises : journée pas encore marquée comme complète.</p>`;
+ if(!ws)return h+'<p class="empty">La note de la semaine apparaît dès qu’une journée est marquée « J’ai tout saisi ».</p>'+nMicroBlock(nMicro(k));
+ return h+`<div class="sleepscore" style="margin-top:10px"><div class="big" style="color:${nCol(ws.score)}">${ws.score}</div><div class="muted">Note de la semaine sur ${ws.n} journée${ws.n>1?'s':''} complète${ws.n>1?'s':''}. Moyenne des journées : ${ws.avg}/100 (50 points).</div></div><div class="h3">Équilibre de la semaine · 50 points</div>${nCritList(ws.B)}<div class="injrow"><span>Contaminants cumulés<small style="display:block;color:var(--dim);font-size:13px">Arrive à l’étape 3 : l’équilibre est calculé sur 40 points puis ramené sur 50.</small></span><b class="tiny">– / 10</b></div>
+ ${nMicroBlock(nMicro(k))}
+ <p class="tiny" style="margin-top:10px">Les propositions pour rééquilibrer ma semaine arrivent à l’étape 3.</p>`}
+/* ---------- planification : objectif, recettes, aliments ---------- */
+function nAdjust(){const ms=(S.core.measures||[]).filter(m=>m.poids&&m.d);const t=today(),a=dstr(addDays(new Date(),-6)),b=dstr(addDays(new Date(),-13));
+ const w1=ms.filter(m=>m.d>=a&&m.d<=t),w0=ms.filter(m=>m.d>=b&&m.d<a);if(w1.length<2||w0.length<2)return {ok:false,txt:`Il me faut au moins 2 pesées sur chacune des 2 dernières semaines (${w0.length} et ${w1.length} pour l’instant).`};
+ const m1=w1.reduce((s,m)=>s+m.poids,0)/w1.length,m0=w0.reduce((s,m)=>s+m.poids,0)/w0.length;const rate=m1-m0;const goal=(S.core.nutri||{}).goal||'maintien';
+ const exp=goal==='perte'?-.005*BW():goal==='prise'?.0025*BW():0;const diff=rate-exp;
+ const cd=[];for(let i=0;i<7;i++){const d=dstr(addDays(new Date(),-i)),e=nDayData(d);if(e&&e.done&&e.items&&e.items.length)cd.push(nTot(e.items).kcal)}
+ const base=cd.length>=4?cd.reduce((s,x)=>s+x,0)/cd.length:nTarget();let nt=Math.round((base-diff*1100)/50)*50;nt=clamp(nt,nTarget()-300,nTarget()+300);
+ return {ok:true,m0,m1,rate,exp,diff,base,cd:cd.length,nt,delta:nt-nTarget()}}
+function nuPlan(){nEnsure();const n=S.core.nutri,E=nEstim(),kt=nTarget(),A2=nAdjust();
+ const GL=[['perte','Perte de gras'],['maintien','Maintien'],['prise','Prise de masse']];
+ let h=`<section class="card" style="--c:${NUC}"><div class="h2">Mon objectif</div><div class="chips" style="--c:${NUC}">${GL.map(([k,l])=>`<button class="chip ${(n.goal||'maintien')===k?'on':''}" data-a="nuGoal" data-v="${k}">${l}</button>`).join('')}</div>
+ <label class="f">Mes calories par jour</label><div class="stepper"><button data-a="nuKt" data-d="-50" aria-label="moins 50">−</button><input inputmode="decimal" value="${frIn(kt,0)}" data-in="nt" data-f="kt"><button data-a="nuKt" data-d="50" aria-label="plus 50">+</button></div>
+ <p class="tiny" style="margin-top:8px">Estimation de départ : ${fr(E.kcal)} kcal (métabolisme de base ${fr(E.bmr)} kcal × ${fr(E.fa,2)} pour ${fr(E.nb,1)} séance${E.nb>1?'s':''} par semaine ces 4 dernières semaines${E.goal==='perte'?', −15 % pour la perte de gras':E.goal==='prise'?', +8 % pour la prise de masse':''}). C’est un point de départ : chaque personne est différente, l’appli corrige ensuite d’après mon poids.</p>${n.kcal&&n.kcal!==E.kcal?`<button class="btn sm ghost" data-a="nuKtReset">Revenir à l’estimation (${fr(E.kcal)} kcal)</button>`:''}
+ <div class="injrow"><span>Protéines visées<small style="display:block;color:var(--dim);font-size:13px">1,8 g par kg de poids de corps</small></span><b>${nProtT()} g</b></div></section>
+ <section class="card" style="--c:${NUC}"><div class="h2">Ajustement de la semaine</div>${A2.ok?`<p class="muted" style="margin:0">Poids moyen : ${fr(A2.m0,1)} kg puis ${fr(A2.m1,1)} kg, soit ${A2.rate>=0?'+':''}${fr(A2.rate,2)} kg en une semaine (visé : ${A2.exp>=0?'+':''}${fr(A2.exp,2)} kg). ${A2.cd>=4?`Calculé sur mes ${A2.cd} journées complètes (${fr(A2.base)} kcal en moyenne).`:'Moins de 4 journées complètes cette semaine : calculé sur ma cible actuelle.'}</p>
+ ${Math.abs(A2.delta)<75?'<p style="margin:10px 0 0"><b>Je garde ma cible actuelle.</b> Mon poids suit l’objectif.</p>':`<p style="margin:10px 0 0">Proposition : <b>${A2.delta>0?'+':''}${fr(A2.delta)} kcal</b>, soit ${fr(A2.nt)} kcal par jour.</p><button class="btn pri wide" style="margin-top:10px;--c:${NUC}" data-a="nuAdj">Appliquer ${fr(A2.nt)} kcal</button>`}`:`<p class="muted" style="margin:0">${A2.txt}</p>`}<p class="tiny" style="margin-top:8px">Je me pèse environ tous les 2 jours, le matin. La moyenne gomme les variations d’eau.</p></section>
+ <section class="card" style="--c:${NUC}"><div class="h2">Mes recettes <button class="btn sm pri" style="--c:${NUC}" data-a="nuRecNew">+ Nouvelle</button></div>${nRecs().map(r=>{const T=nRecTot(r),ms=nMealScore(nRecItems(r));return `<button class="injrow" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;color:inherit;cursor:pointer;text-align:left" data-a="nuRecEdit" data-id="${r.id}"><span>${esc(r.n)}<small style="display:block;color:var(--dim);font-size:13px">${r.ty==='collation'?'Collation':'Repas'} · ${fr(T.kcal)} kcal · ${fr(T.prot)} g de protéines${r.cons?' · '+r.cons+' j au frigo':''}${r.prov?' · quantités provisoires':''}</small></span><b style="color:${nCol(ms&&ms.score)}">${ms?(ms.capped?LOCK+' ':'')+ms.score:''}</b></button>`}).join('')}</section>
+ <section class="card" style="--c:${NUC}"><div class="h2">Mes aliments <button class="btn sm" data-a="nuFoodNew">+ Créer</button></div>${nPerso().length?nPerso().map(p=>`<button class="injrow" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;color:inherit;cursor:pointer;text-align:left" data-a="nuFoodEdit" data-id="${p.id}"><span>${esc(p.n)}<small style="display:block;color:var(--dim);font-size:13px">${fr(p.v.kcal||0)} kcal pour 100 g · NOVA ${p.nova||'?'}</small></span><b>›</b></button>`).join(''):'<p class="empty">Les aliments que je crée ou scanne apparaîtront ici.</p>'}</section>`;return h}
+function shNuRecEdit(){const r=NRE;const its=r.ings.map(x=>{const f=nFood(x.fid);return f?nSnap(f,x.g,{cu:r.cu}):null}).filter(Boolean);const ms=nMealScore(its);
+ return `<h2>${r.id?'Modifier la recette':'Nouvelle recette'}</h2><label class="f">Nom</label><input value="${esc(r.n||'')}" data-in="nt" data-f="rn" placeholder="Poulet riz brocoli">
+ <div class="chips" style="margin-top:10px;--c:${NUC}">${[['repas','Repas'],['collation','Collation']].map(([k,l])=>`<button class="chip ${r.ty===k?'on':''}" data-a="nuReSet" data-k="ty" data-v="${k}">${l}</button>`).join('')}</div>
+ <label class="f">Cuisson principale</label><div class="chips" style="--c:${NUC}">${Object.keys(CUL).map(k=>`<button class="chip ${r.cu===k?'on':''}" data-a="nuReSet" data-k="cu" data-v="${k}">${CUL[k]}</button>`).join('')}</div>
+ <label class="f">Conservation au frigo (jours)</label><input inputmode="decimal" value="${r.cons||''}" data-in="nt" data-f="rcons" placeholder="3">
+ <div class="h3">Ingrédients pour 1 portion</div>${r.ings.map((x,i)=>{const f=nFood(x.fid);return `<div class="injrow"><span class="grow">${esc(f?f.n:'Aliment supprimé')}${x.alt&&x.alt.length?`<small style="display:block;color:var(--dim);font-size:13px">ou ${x.alt.map(a=>{const fo=nFood(a);return fo?esc(fo.n.split(',')[0]):''}).join(', ')}</small>`:''}</span><div class="stepper" style="width:130px;flex:none"><button data-a="nuReG" data-i="${i}" data-d="-5" aria-label="moins">−</button><input inputmode="decimal" value="${frIn(x.g,1)}" data-in="nt" data-f="rg" data-i="${i}"><button data-a="nuReG" data-i="${i}" data-d="5" aria-label="plus">+</button></div><button class="btn sm ghost" data-a="nuReDel" data-i="${i}" aria-label="Retirer">✕</button></div>`}).join('')||'<p class="empty">Aucun ingrédient.</p>'}
+ <button class="btn wide" data-a="nuReAdd">+ Ajouter un ingrédient</button>${nPrev(its)}${ms?`<div class="injrow"><span>Note d’une portion</span><b style="color:${nCol(ms.score)}">${ms.capped?LOCK+' ':''}${ms.score}/100</b></div>`:''}
+ <button class="btn pri wide" style="margin-top:14px;--c:${NUC}" data-a="nuReSave">Enregistrer la recette</button>${r.id?'<button class="btn wide dang" style="margin-top:8px" data-a="nuReRemove">Supprimer la recette</button>':''}`}
+const NFF=[['kcal','Énergie (kcal)'],['prot','Protéines (g)'],['gluc','Glucides (g)'],['suc','dont sucres (g)'],['lip','Lipides (g)'],['ags','dont saturés (g)'],['fib','Fibres (g)'],['sel','Sel (g)']];
+function shNuFood(){const p=NFOOD;return `<h2>${p.id?'Modifier mon aliment':'Créer un aliment'}</h2><label class="f">Nom</label><input value="${esc(p.n||'')}" data-in="nt" data-f="fn" placeholder="Fromage blanc 3 % marque X">
+ <div class="h3">Pour 100 g (étiquette)</div><div class="g2">${NFF.map(([k,l])=>`<div><label class="f" style="margin:6px 0">${l}</label><input inputmode="decimal" value="${p.v[k]!=null?frIn(p.v[k],2):''}" data-in="nt" data-f="fv" data-k="${k}"></div>`).join('')}</div>
+ <label class="f">Portion habituelle (g)</label><input inputmode="decimal" value="${p.port||''}" data-in="nt" data-f="fport" placeholder="100">
+ <label class="f">Transformation (NOVA)</label><div class="chips">${[[1,'1 · brut','#35e08a'],[2,'2 · ingrédient','#ffd36b'],[3,'3 · transformé','#ff9a3c'],[4,'4 · ultra-transformé','#ff5f7a']].map(([k,l,c])=>`<button class="chip ${p.nova===k?'on':''}" style="--c:${c}" data-a="nuFoSet" data-k="nova" data-v="${k}">${l}</button>`).join('')}</div>
+ <label class="f">Additifs (codes E, séparés par des virgules)</label><input value="${esc((p.add||[]).join(', '))}" data-in="nt" data-f="fadd" placeholder="E250, E471">
+ <button class="btn pri wide" style="margin-top:16px;--c:${NUC}" data-a="nuFoSave">Enregistrer</button>${p.id?'<button class="btn wide dang" style="margin-top:8px" data-a="nuFoDel">Supprimer</button>':''}`}
+/* ---------- saisies ---------- */
+function ntIn(t){const f=t.dataset.f,v=t.value;
+ if(f==='q'){FORM.q=v;const el=$('#nuList');if(el)el.innerHTML=nAddList();return}
+ if(f==='g'){FORM.g=Math.max(0,num(v));const food=nFood(FORM.fid);const el=$('#nuPrev');if(el&&food)el.innerHTML=nPrev([nSnap(food,FORM.g,FORM)]);return}
+ if(f==='kt'){S.core.nutri.kcal=Math.round(num(v))||null;clearTimeout(window.__ntT);window.__ntT=setTimeout(()=>touch('core'),700);return}
+ if(f==='rn'){NRE.n=v;return}if(f==='rcons'){NRE.cons=num(v);return}
+ if(f==='rg'){const x=NRE.ings[+t.dataset.i];if(x)x.g=Math.max(0,num(v));return}
+ if(f==='fn'){NFOOD.n=v;return}if(f==='fport'){NFOOD.port=num(v)||null;return}
+ if(f==='fv'){const k=t.dataset.k;if(v.trim()==='')delete NFOOD.v[k];else NFOOD.v[k]=num(v);return}
+ if(f==='fadd'){NFOOD.add=v.split(/[,;\s]+/).map(s=>s.trim().toUpperCase()).filter(s=>/^E\d{3,4}[A-Z]?$/.test(s));return}}
+function nBackTo(fn){const i=NAV.map(x=>x.r).lastIndexOf(fn);if(i<0){closeSheet();return}const p=NAV[i];NAV=NAV.slice(0,i);FORM=p.form;SH={r:p.r,form:p.form};drawSheet()}
+function shNuGone(){const d=FORM.nd||nDay(),e=nDayData(d),it=e&&e.items[FORM.i];if(!it)return '';return `<h2>${esc(it.n)}</h2><p class="muted">${it.kind==='rec'?'Cette recette a été supprimée':'Cet aliment a été supprimé'} : la ligne garde ses valeurs (${fr(nKcal([it]))} kcal).</p><button class="btn wide dang" style="margin-top:10px" data-a="nuItemDel">Retirer de ce repas</button>`}
+function nGoQty(fid,extra={}){const food=nFood(fid);if(!food)return;const it=extra.it;FORM={...FORM,fid,g:it?it.g:nPortion(food),cu:it?it.cu:'',or:it?it.or:'',bio:it?it.bio:false,sn:it?it.sn:false,opt:false,i:extra.i!=null?extra.i:null};sheet(shNuQty)}
+Object.assign(A,{
+ nuDay:d=>{NDAY=d.v===today()?null:d.v;render()},
+ nuAdd:d=>{FORM={slot:d.s,q:'',nd:nDay()};sheet(shNuAdd)},
+ nuPick:d=>{if(FORM.mode==='rec'){const food=nFood(d.id);FORM={...FORM,fid:d.id,g:nPortion(food),cu:'',or:'',bio:false,sn:false,opt:false,i:null};sheet(shNuQty);return}nGoQty(d.id)},
+ nuPickRec:d=>{FORM={...FORM,rid:d.id,port:1,choice:{},cont:'',i:null};sheet(shNuRec)},
+ nuG:d=>{FORM.g=num(d.v);drawSheet()},
+ nuGd:d=>{const g=FORM.g||0;FORM.g=Math.max(0,Math.round(g*(1+num(d.d))));drawSheet()},
+ nuOpt:()=>{FORM.opt=!FORM.opt;drawSheet()},
+ nuOptSet:d=>{const k=d.k;if(k==='bio'||k==='sn')FORM[k]=!FORM[k];else FORM[k]=FORM[k]===d.v?'':d.v;drawSheet()},
+ nuQtySave:()=>{const food=nFood(FORM.fid);if(!food||!FORM.g){toast('Quantité manquante');return}
+  if(FORM.mode==='rec'){NRE.ings.push({fid:food.id,g:FORM.g,alt:[]});nBackTo(shNuRecEdit);return}
+  const d=FORM.nd||nDay(),e=nRec(d,true);const it={...nSnap(food,FORM.g,FORM),slot:FORM.slot,id:uid()};
+  if(FORM.i!=null&&e.items[FORM.i]){it.slot=e.items[FORM.i].slot;it.id=e.items[FORM.i].id;e.items[FORM.i]=it}else{e.items.push(it);nHabAdd(food.id,FORM.g,FORM.slot);touch('core')}
+  nSave(d);closeSheet();toast(food.n.split(',')[0]+' · '+fr(nKcal([it]))+' kcal')},
+ nuRecSet:d=>{FORM[d.k]=d.k==='port'?num(d.v):d.v;drawSheet()},
+ nuRecAlt:d=>{FORM.choice={...(FORM.choice||{}),[d.i]:d.v};drawSheet()},
+ nuRecSave:()=>{const r=nRecs().find(x=>x.id===FORM.rid);if(!r)return;const d=FORM.nd||nDay(),e=nRec(d,true);
+  const it={kind:'rec',rid:r.id,n:r.n,port:FORM.port||1,choice:FORM.choice||{},cont:FORM.cont||'',cu:r.cu,ings:nRecItems(r,1,FORM.choice||{}),slot:FORM.slot,id:uid()};
+  if(FORM.i!=null&&e.items[FORM.i]){it.slot=e.items[FORM.i].slot;it.id=e.items[FORM.i].id;e.items[FORM.i]=it}else{e.items.push(it);nHabAdd(r.id,1,FORM.slot);touch('core')}
+  nSave(d);closeSheet();toast(r.n+' · '+fr(nKcal([it]))+' kcal')},
+ nuItem:d=>{const dd=nDay(),e=nDayData(dd);const it=e&&e.items[+d.i];if(!it)return;FORM={slot:it.slot,nd:dd,i:+d.i};
+  if(it.kind==='rec'){FORM={...FORM,rid:it.rid,port:it.port,choice:it.choice||{},cont:it.cont||''};sheet(nRecs().find(x=>x.id===it.rid)?shNuRec:shNuGone);return}
+  if(!nFood(it.fid)){sheet(shNuGone);return}
+  nGoQty(it.fid,{it,i:+d.i})},
+ nuItemDel:()=>{const d=FORM.nd||nDay(),e=nDayData(d);if(e&&FORM.i!=null){const x=e.items.splice(FORM.i,1)[0];nSave(d);closeSheet();toast('Retiré : '+(x?x.n.split(',')[0]:''))}},
+ nuLikeY:d=>{const dd=nDay(),y=dstr(addDays(pdate(dd),-1)),ye=nDayData(y);if(!ye||!ye.items)return;const e=nRec(dd,true);ye.items.filter(x=>x.slot===d.s).forEach(x=>e.items.push({...JSON.parse(JSON.stringify(x)),id:uid()}));nSave(dd);render();toast('Repas de la veille repris')},
+ nuDone:()=>{const d=nDay(),e=nRec(d,true);e.done=!e.done;nSave(d);render();toast(e.done?'Journée complète : comptée dans mes stats':'Journée marquée incomplète')},
+ nuDet:d=>{FORM={v:d.v};sheet(shNuDet)},
+ nuHow:()=>sheet(shNuHow),
+ nuWeek:()=>{FORM={};sheet(shNuWeek)},
+ nuPlanGo:()=>{PTAB='alim';TAB='plan';ANIM=true;render();window.scrollTo(0,0)},
+ nuGoal:d=>{S.core.nutri.goal=d.v;if(!S.core.nutri.kcalSet)S.core.nutri.kcal=null;touch('core');render()},
+ nuKt:d=>{S.core.nutri.kcal=Math.max(1200,nTarget()+num(d.d));S.core.nutri.kcalSet=1;touch('core');render()},
+ nuKtReset:()=>{S.core.nutri.kcal=null;S.core.nutri.kcalSet=0;touch('core');render()},
+ nuAdj:()=>{const a=nAdjust();if(!a.ok)return;const n=S.core.nutri;(n.adj=n.adj||[]).push({d:today(),from:nTarget(),to:a.nt});n.kcal=a.nt;n.kcalSet=1;touch('core');render();toast('Nouvelle cible : '+fr(a.nt)+' kcal')},
+ nuRecNew:()=>{NRE={n:'',ty:'repas',cu:'poele',cons:3,cont:'',ings:[]};FORM={};sheet(shNuRecEdit)},
+ nuRecEdit:d=>{const r=nRecs().find(x=>x.id===d.id);if(!r)return;NRE=JSON.parse(JSON.stringify(r));FORM={};sheet(shNuRecEdit)},
+ nuReSet:d=>{NRE[d.k]=d.v;drawSheet()},
+ nuReG:d=>{const x=NRE.ings[+d.i];if(x){x.g=Math.max(0,(x.g||0)+num(d.d));drawSheet()}},
+ nuReDel:d=>{NRE.ings.splice(+d.i,1);drawSheet()},
+ nuReAdd:()=>{FORM={mode:'rec',q:''};sheet(shNuAdd)},
+ nuReSave:()=>{if(!String(NRE.n||'').trim()){toast('Nom manquant');return}if(!NRE.ings.length){toast('Aucun ingrédient');return}const R=nRecs();delete NRE.prov;if(NRE.id){const i=R.findIndex(x=>x.id===NRE.id);if(i>=0)R[i]=NRE}else{NRE.id='r'+uid();R.push(NRE)}touch('core');NRE=null;closeSheet();toast('Recette enregistrée')},
+ nuReRemove:()=>{const id=NRE.id;confirmBox('Supprimer cette recette ?','Les repas déjà enregistrés gardent leurs valeurs.','Supprimer',()=>{S.core.nuRecs=nRecs().filter(x=>x.id!==id);touch('core');NRE=null;closeSheet();toast('Recette supprimée')})},
+ nuFoodNew:()=>{NFOOD={n:FORM.q||'',v:{},nova:null,add:[]};const back=FORM;FORM={back};sheet(shNuFood)},
+ nuFoodEdit:d=>{const p=nPerso().find(x=>x.id===d.id);if(!p)return;NFOOD=JSON.parse(JSON.stringify(p));FORM={};sheet(shNuFood)},
+ nuFoSet:d=>{NFOOD[d.k]=NFOOD[d.k]===num(d.v)?null:num(d.v);drawSheet()},
+ nuFoSave:()=>{const p=NFOOD;if(!String(p.n||'').trim()){toast('Nom manquant');return}if(p.v.kcal==null){toast('Énergie manquante');return}const P=nPerso();if(p.id){const i=P.findIndex(x=>x.id===p.id);if(i>=0)P[i]=p}else{p.id='p'+uid();P.push(p)}touch('core');const back=FORM.back;NFOOD=null;
+  if(back&&(back.slot||back.mode)){FORM={...back};nGoQty(p.id);toast('Aliment enregistré');return}closeSheet();toast('Aliment enregistré')},
+ nuFoDel:()=>{const id=NFOOD.id;confirmBox('Supprimer cet aliment ?','Les repas déjà enregistrés gardent leurs valeurs.','Supprimer',()=>{S.core.nuFoods=nPerso().filter(x=>x.id!==id);touch('core');NFOOD=null;closeSheet()})}
+});
+
+/* ---------- vitamines et minéraux : fiches et manques / excès ---------- */
+const NUNIT={fe:'mg',mg:'mg',ca:'mg',k:'mg',zn:'mg',vitd:'µg',vitc:'mg',b9:'µg',b12:'µg',vita:'µg',iode:'µg',se:'µg',vite:'mg'};
+/* limites hautes : EFSA. flag = comparée aux apports de l'alimentation ; sinon ne concerne que les compléments ou formes ajoutées */
+const NUL={ca:[2500,1],fe:[40,1,'niveau sûr'],iode:[600,1],zn:[25,1],se:[255,1],vitd:[100,1],vite:[300,1],vita:[3000,1,'rétinol'],mg:[250,0],b9:[1000,0]};
+const NINFO={
+ fe:{role:'Fabrique l’hémoglobine, qui transporte l’oxygène dans le sang jusqu’aux muscles.',sport:'Essentiel en endurance : la course augmente les pertes (sueur, impacts du pied au sol). Un manque fait baisser la performance avant même l’anémie.',src:'Fer bien absorbé : viande rouge, boudin, abats, poissons, fruits de mer. Fer moins absorbé : lentilles, haricots, épinards, céréales complètes, à associer à de la vitamine C (poivron, kiwi, agrumes). Le thé et le café pendant le repas en réduisent l’absorption.',besoin:'11 mg par jour (homme adulte).',manque:'Fatigue, essoufflement à l’effort, performance qui stagne.',exces:'Au-delà de 40 mg par jour sur la durée (surtout avec des compléments) : troubles digestifs, surcharge du foie.'},
+ mg:{role:'Participe à plus de 300 réactions : production d’énergie, contraction des muscles, transmission nerveuse.',sport:'Une partie est perdue dans la sueur ; les besoins augmentent avec les gros volumes d’entraînement.',src:'Oléagineux (amandes, cajou), graines (courge, lin), légumineuses, céréales complètes, chocolat noir, légumes verts, certaines eaux minérales riches en magnésium.',besoin:'420 mg par jour (homme adulte).',manque:'Fatigue, crampes parfois évoquées, nervosité.',exces:'La limite de 250 mg par jour ne concerne que les compléments : le magnésium des aliments ne pose pas de problème.'},
+ ca:{role:'Constitue les os et les dents ; sert aussi à la contraction musculaire et à la coagulation.',sport:'Important pour la solidité des os face aux impacts répétés de la course (prévention des fractures de fatigue).',src:'Laitiers et fromages, eaux minérales calciques, choux, amandes, sardines avec leurs arêtes, tofu au calcium.',besoin:'950 mg par jour (adulte de plus de 25 ans).',manque:'Os moins solides sur le long terme, sans signe visible au début.',exces:'Au-delà de 2 500 mg par jour : risque de calculs rénaux, surtout avec des compléments.'},
+ k:{role:'Règle l’équilibre de l’eau dans le corps, la contraction des muscles et du cœur ; contrebalance l’effet du sel sur la tension.',sport:'Perdu dans la sueur ; un bon apport aide la récupération et l’hydratation.',src:'Fruits et légumes (banane, avocat, épinards), légumineuses, pommes de terre, fruits secs, oléagineux.',besoin:'3 500 mg par jour.',manque:'Faiblesse musculaire, crampes ; un apport faible avec beaucoup de sel augmente la tension.',exces:'Pas de limite pour l’alimentation chez une personne en bonne santé (prudence avec les compléments).'},
+ zn:{role:'Immunité, cicatrisation, fabrication des protéines et des hormones.',sport:'Perdu dans la sueur ; utile à la récupération et à l’immunité en période de charge.',src:'Viande rouge, fruits de mer (surtout huîtres), fromages, œufs, légumineuses, céréales complètes (moins bien absorbé à cause des phytates).',besoin:'11 mg par jour en moyenne (de 9 à 16 mg selon la quantité de céréales complètes et de légumineuses, qui gênent son absorption).',manque:'Infections plus fréquentes, cicatrisation lente.',exces:'Au-delà de 25 mg par jour : il gêne l’absorption du cuivre.'},
+ vitd:{role:'Fixe le calcium sur les os ; joue sur les muscles et l’immunité.',sport:'Un manque est associé à plus de blessures osseuses et à une moins bonne fonction musculaire.',src:'Surtout fabriquée par la peau au soleil. Aliments : poissons gras (saumon, sardine, maquereau, hareng), œufs, laitiers enrichis. L’alimentation seule couvre rarement le besoin.',besoin:'15 µg par jour.',manque:'Très fréquent en hiver en France. Fatigue, douleurs musculaires ou osseuses. Seule une prise de sang le confirme ; un complément se décide avec un médecin.',exces:'Au-delà de 100 µg par jour (compléments mal dosés) : excès de calcium dans le sang.'},
+ vitc:{role:'Antioxydant ; indispensable à la fabrication du collagène (tendons, ligaments, peau) ; améliore l’absorption du fer végétal ; immunité.',sport:'Collagène et tendons : utile quand on soigne une douleur de tendon ou une périostite.',src:'Fruits et légumes crus : poivron, kiwi, agrumes, fraises, choux, persil. Fragile à la chaleur : la cuisson en détruit une partie.',besoin:'110 mg par jour.',manque:'Fatigue, cicatrisation lente, infections plus fréquentes.',exces:'Pas de limite fixée ; l’excès est éliminé par les urines.'},
+ b9:{role:'Renouvellement des cellules et fabrication des globules rouges.',sport:'Utile à la production des globules rouges, comme le fer et la B12.',src:'Légumes à feuilles vertes (épinards, salade), légumineuses, foie, œufs, agrumes.',besoin:'330 µg par jour.',manque:'Fatigue, anémie.',exces:'La limite de 1 000 µg par jour ne concerne que l’acide folique des compléments et aliments enrichis.'},
+ b12:{role:'Fabrication des globules rouges et bon fonctionnement du système nerveux.',sport:'Utile au transport de l’oxygène, comme le fer.',src:'Uniquement dans les produits animaux : viande, poisson, fruits de mer, œufs, laitiers.',besoin:'4 µg par jour.',manque:'Fatigue, anémie, fourmillements. Surtout chez les personnes qui mangent peu de produits animaux.',exces:'Pas de limite fixée.'},
+ vita:{role:'Vision, peau, immunité.',sport:'Participe à l’immunité en période de charge.',src:'Forme animale (rétinol) : foie, beurre, œufs, fromages. Forme végétale (bêta-carotène) : carotte, patate douce, épinards, mangue, potiron.',besoin:'750 µg par jour (homme adulte).',manque:'Rare en France. Vision de nuit moins bonne, infections.',exces:'Limite de 3 000 µg par jour pour le rétinol (foie, compléments). La table compte aussi le bêta-carotène, sans danger : un dépassement affiché ici est donc indicatif.'},
+ iode:{role:'Fabrique les hormones de la thyroïde, qui règlent le métabolisme.',sport:'Influence la dépense d’énergie et la récupération.',src:'Poissons, fruits de mer, laitiers, œufs, sel iodé.',besoin:'150 µg par jour.',manque:'Fatigue, prise de poids, thyroïde qui grossit.',exces:'Au-delà de 600 µg par jour : perturbe la thyroïde. Attention aux compléments d’algues.'},
+ se:{role:'Antioxydant ; participe au fonctionnement de la thyroïde et à l’immunité.',sport:'Protège les cellules du stress oxydatif lié à l’effort.',src:'Poissons, fruits de mer, abats, œufs, viande ; noix du Brésil (une ou deux suffisent pour la journée).',besoin:'70 µg par jour.',manque:'Rare en France.',exces:'Au-delà de 255 µg par jour : ongles et cheveux cassants, troubles digestifs.'},
+ vite:{role:'Antioxydant qui protège les membranes des cellules.',sport:'Protège les cellules du stress oxydatif lié à l’effort.',src:'Huiles végétales (tournesol, colza, olive), amandes, noisettes, graines de tournesol, avocat.',besoin:'10,5 mg par jour (homme adulte).',manque:'Rare.',exces:'La limite de 300 mg par jour ne s’atteint qu’avec des compléments.'}};
+function nMicro(key=curKey()){const w=S.weeks[key];if(!w||!w.food)return null;
+ const full=Object.keys(w.food).filter(d=>{const e=w.food[d];return e&&e.items&&e.items.length});if(!full.length)return null;
+ const done=full.filter(d=>w.food[d].done);const days=(done.length?done:full).sort();const partial=!done.length;
+ const F=days.flatMap(d=>nFlat(w.food[d].items));const n=days.length;let kTot=0;F.forEach(x=>kTot+=(x.v.kcal||0)*x.g/100);
+ const rows=Object.keys(NREF).map(k=>{let sum=0,miss=0;const by={};F.forEach(x=>{const kc=(x.v.kcal||0)*x.g/100;if(x.v[k]==null){miss+=kc;return}const a=x.v[k]*x.g/100;sum+=a;const nm=x.n.split(',')[0];by[nm]=(by[nm]||0)+a});
+  const avg=sum/n,cov=avg/NREF[k],ul=NUL[k];const over=ul&&ul[1]&&avg>ul[0];
+  const nd=kTot&&miss/kTot>.5;const st=nd?'nd':over?'trop':cov<.5?'tres':cov<.7?'bas':cov<1?'presque':'ok';
+  return {k,avg,cov,ul,over,st,miss:kTot?miss/kTot:0,top:Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([nm,a])=>[nm,a/n,sum?a/sum:0])}});
+ return {n,partial,days,rows}}
+const NST={nd:['Données insuffisantes','var(--dim)'],trop:['Trop abondant','#ff5f7a'],tres:['Très négligé','#ff5f7a'],bas:['Négligé','#ff9a3c'],presque:['Presque couvert','#ffd36b'],ok:['Couvert','#35e08a']};
+const nAmt=(v,k)=>`${fr(v,v<20?1:0)} ${NUNIT[k]}`;
+function nMicroBlock(M){if(!M)return '';const nd=M.rows.filter(r=>r.st==='nd'),low=M.rows.filter(r=>r.st==='tres'||r.st==='bas').sort((a,b)=>a.cov-b.cov),over=M.rows.filter(r=>r.over);
+ const li=r=>`<button class="nuit" data-a="nuVit" data-k="${r.k}"><span class="grow">${NREFL[r.k]}<small>${nAmt(r.avg,r.k)} par jour · ${Math.round(r.cov*100)} % du besoin${r.miss>.3?' · donnée manquante pour une partie des aliments':''}</small></span><b class="tiny" style="color:${NST[r.st][1]}">${NST[r.st][0]} ›</b></button>`;
+ return `<div class="h3">Vitamines et minéraux</div>${M.partial?'<p class="tiny">Indicatif : aucune journée n’est encore marquée complète, calcul sur les journées commencées.</p>':''}
+ <details class="nudet" open><summary>Ce qui manque ou déborde <span class="tiny">(${low.length} négligé${low.length>1?'s':''}, ${over.length} en excès)</span></summary>
+ ${low.length?`<div class="tiny" style="margin-top:8px;color:#ff9a3c">Négligés</div>${low.map(li).join('')}`:'<p class="tiny" style="margin-top:8px">Aucun manque marqué.</p>'}
+ ${over.length?`<div class="tiny" style="margin-top:8px;color:#ff5f7a">Trop abondants</div>${over.map(li).join('')}`:'<p class="tiny">Aucun excès au-delà des limites.</p>'}${nd.length?`<p class="tiny">Données insuffisantes dans la table pour : ${nd.map(r=>NREFL[r.k]).join(', ')}.</p>`:''}</details>
+ <details class="nudet"><summary>Tous les vitamines et minéraux</summary>${M.rows.map(r=>`<button class="nuit" data-a="nuVit" data-k="${r.k}" style="display:block"><span class="between"><span>${NREFL[r.k]}</span><span class="tiny" style="color:${NST[r.st][1]}">${Math.round(r.cov*100)} % ›</span></span>${nBar(r.cov,1,NST[r.st][1])}</button>`).join('')}</details>
+ <p class="tiny">Touche un nom pour sa fiche : rôle, intérêt pour le sport, où le trouver, besoin et limite.</p>`}
+function shNuVit(){const k=FORM.k,I=NINFO[k];if(!I)return '';const M=nMicro(),r=M&&M.rows.find(x=>x.k===k);const ul=NUL[k];
+ return `<h2>${NREFL[k]}</h2>${r?`<div class="sleepscore"><div class="big" style="color:${NST[r.st][1]};font-size:44px;white-space:nowrap">${Math.round(r.cov*100)}<span style="font-size:20px"> %</span></div><div class="muted"><b style="color:${NST[r.st][1]}">${NST[r.st][0]}</b><br>${nAmt(r.avg,k)} par jour en moyenne, pour un besoin de ${nAmt(NREF[k],k)}${M.partial?' (indicatif)':''}.</div></div>${nBar(r.cov,1,NST[r.st][1])}${r.miss>.3?`<p class="tiny" style="margin-top:8px">La table Ciqual n’a pas cette valeur pour ${Math.round(r.miss*100)} % des calories mangées : mon apport réel est sans doute plus élevé.</p>`:''}`:'<p class="muted">Pas encore de repas saisi cette semaine.</p>'}
+ <div class="h3">À quoi ça sert</div><p class="muted" style="margin:0">${I.role}</p>
+ <div class="h3">Pour moi, sportif</div><p class="muted" style="margin:0">${I.sport}</p>
+ <div class="h3">Où le trouver</div><p class="muted" style="margin:0">${I.src}</p>
+ ${r&&r.top.length?`<div class="h3">Mes principales sources cette semaine</div>${r.top.map(([nm,a,p])=>`<div class="injrow"><span>${esc(nm)}</span><b class="num">${nAmt(a,k)} · ${Math.round(p*100)} %</b></div>`).join('')}`:''}
+ <div class="h3">Besoin et limite</div><p class="muted" style="margin:0">Besoin : ${I.besoin}${ul?` Limite haute : ${fr(ul[0])} ${NUNIT[k]} par jour${ul[2]==='niveau sûr'?' (niveau de sécurité fixé par l’EFSA)':ul[2]==='rétinol'?' (rétinol)':''}${ul[1]?'':' (compléments uniquement)'}.`:' Pas de limite haute fixée pour l’alimentation.'}</p>
+ <div class="h3">En cas de manque</div><p class="muted" style="margin:0">${I.manque}</p><div class="h3">En cas d’excès</div><p class="muted" style="margin:0">${I.exces}</p>
+ <p class="tiny" style="margin-top:12px">Sources : références nutritionnelles de l’ANSES (2021), limites hautes de l’EFSA. Ces repères ne remplacent pas un avis médical : seule une prise de sang confirme un manque.</p>`}
+Object.assign(A,{nuVit:d=>{FORM={...FORM,k:d.k};sheet(shNuVit)}});
 
 /* ---------- démarrage ---------- */
 function boot(){if(READY)return;migrate();EX=EXM();rollWeek();READY=true;render();if(!S.core.onb){FORM={st:0};sheet(shOnb)}if(window.claude&&window.claude.use){window.claude.use('sample').then(x=>{SMP=x||null}).catch(()=>{});window.claude.use('downloads').then(x=>{DLS=x||null}).catch(()=>{})}if(LIVE){clearInterval(liveI);liveI=setInterval(tickLive,1000)}}
