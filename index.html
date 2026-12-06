@@ -297,6 +297,18 @@ body.vday #view{box-shadow:inset 0 0 0 2px rgba(255,138,30,.35);border-radius:16
 .sti{width:20px;height:20px;fill:none;stroke:var(--neon);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px;margin-right:8px;filter:drop-shadow(0 0 4px var(--neon))}
 .swl{animation:swl .28s ease-out}.swr{animation:swr .28s ease-out}@keyframes swl{from{transform:translateX(24px);opacity:.4}}@keyframes swr{from{transform:translateX(-24px);opacity:.4}}
 body.resting #vdbar{bottom:calc(150px + env(safe-area-inset-bottom))}
+
+.mday{margin-top:12px;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:rgba(30,22,58,.5)}.mday.today{border-color:rgba(47,212,192,.6);box-shadow:0 0 12px rgba(47,212,192,.18)}
+.mslot{padding:8px 0;border-top:1px solid rgba(255,255,255,.05)}.mslot:first-of-type{border-top:0}
+.mit{display:flex;justify-content:space-between;gap:8px;width:100%;margin-top:4px;padding:6px 8px;border-radius:9px;border:1px solid rgba(47,212,192,.25);background:rgba(47,212,192,.07);color:var(--ink);text-align:left;font-size:14px;cursor:pointer}
+.malert{display:block;font-style:normal;color:#ffb35c;font-size:12px;margin-top:2px}
+.bgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.bday{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 8px;border-radius:10px;background:rgba(255,255,255,.03)}.bday .tiny{width:100%}.chip.late{border-color:rgba(255,138,30,.6)!important}
+.li.on{border-color:var(--c)!important}
+.shl{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.05)}.shl.on .shn b{text-decoration:line-through;color:var(--dim)}.shl.dim{color:var(--dim);font-size:14px}
+.shc{flex:none;width:32px;height:32px;border-radius:9px;border:1.5px solid rgba(47,212,192,.6);background:none;color:#0a0814;font-weight:800;cursor:pointer}.shl.on .shc{background:#2fd4c0}
+.shn{background:none;border:0;color:var(--ink);text-align:left;padding:0;cursor:pointer}.shn small{display:block;color:var(--dim);font-size:12.5px}
+.shopt{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 0 10px 42px}.shopt select{min-height:32px;padding:2px 8px;font-size:13px;width:auto}
+.mtoday{margin:0 0 10px;padding:8px 10px;border-radius:12px;border:1px dashed rgba(47,212,192,.5);background:rgba(47,212,192,.06)}
 </style>
 </head>
 <body>
@@ -2153,7 +2165,7 @@ function nBar(v,max,col){const p=max?clamp(v/max,0,1.2):0;return `<div style="he
 function nuCard(){nEnsure();const d=nDay(),td=today(),y=dstr(addDays(pdate(today()),-1));const e=nDayData(d);const its=(e&&e.items)||[];
  const T=nTot(its),kt=nTarget(),pt=nProtT();const ds=nDayScore(d);
  let h=`<section class="card" style="--c:${NUC}"><div class="h2">Mon alimentation<span class="chips nuday" style="--c:${NUC}"><button class="chip ${d===y?'on':''}" data-a="nuDay" data-v="${y}">Hier</button><button class="chip ${d===td?'on':''}" data-a="nuDay" data-v="${td}">Aujourd’hui</button></span></div>`;
- if(e&&!its.length&&e.kcal!=null)h+=`<p class="tiny" style="margin:0 0 8px">Saisie simple : ${fr(e.kcal)} kcal. Les aliments ajoutés ci-dessous la remplaceront.</p>`;
+ h+=nMenuToday(d);if(e&&!its.length&&e.kcal!=null)h+=`<p class="tiny" style="margin:0 0 8px">Saisie simple : ${fr(e.kcal)} kcal. Les aliments ajoutés ci-dessous la remplaceront.</p>`;
  h+=`<div class="sleepscore"><button style="background:none;border:0;padding:0;cursor:pointer;text-align:left;color:inherit" data-a="nuDet" data-v="day" ${ds?'':'disabled'}><div class="big" style="color:${nCol(ds&&ds.score)};text-shadow:0 0 14px ${nCol(ds&&ds.score)}">${ds?ds.score:'–'}</div><div class="tiny">${ds?'note du jour / 100 ›':'note du jour'}</div></button><div class="grow" style="flex:1">
  <div class="between tiny"><span>${fr(T.kcal)} / ${fr(kt)} kcal</span><span>${kt-T.kcal>0?'reste '+fr(kt-T.kcal):'cible atteinte'}</span></div>${nBar(T.kcal,kt,NUC)}
  <div class="between tiny" style="margin-top:8px"><span style="color:#ff6fae">Protéines ${fr(T.prot)} / ${pt} g</span><span style="color:#ffd36b">G ${fr(T.gluc)} g</span><span style="color:#7fd8ff">L ${fr(T.lip)} g</span></div>${nBar(T.prot,pt,'#ff6fae')}</div></div>`;
@@ -2177,7 +2189,7 @@ function nAddList(){const f=FORM,q=String(f.q||'').trim();if(q)return (nSearch(q
  const H=S.core.nuHab||{};const fav=Object.keys(H).map(id=>[id,H[id]]).filter(([id])=>nFood(id)).sort((a,b)=>((b[1].s[f.slot]||0)*3+b[1].c)-((a[1].s[f.slot]||0)*3+a[1].c)).slice(0,8);
  const recs=nRecs().slice().sort((a,b)=>((f.slot==='col'||f.slot==='pdj')===(b.ty==='collation'))-((f.slot==='col'||f.slot==='pdj')===(a.ty==='collation')));
  return (fav.length?`<div class="h3">Mes habitudes</div><div class="list">${fav.map(([id])=>nLi({f:nFood(id)})).join('')}</div>`:'')+(f.mode==='rec'?'':`<div class="h3">Mes recettes</div><div class="list">${recs.map(r=>nLi({rec:r})).join('')}</div>`)}
-function shNuAdd(){const f=FORM;return `<h2>${f.mode==='rec'?'Ajouter un ingrédient':'Ajouter · '+esc(NSLOTN[f.slot]||'')}</h2><button class="btn pri wide" style="--c:${NUC};margin-bottom:10px" data-a="nuScan" data-s="${f.slot||''}">Scanner un code-barres</button><input type="search" placeholder="Rechercher un aliment ou une recette" value="${esc(f.q||'')}" data-in="nt" data-f="q" autocomplete="off"><div id="nuList" class="list" style="margin-top:6px">${nAddList()}</div><button class="btn wide" style="margin-top:12px" data-a="nuFoodNew">+ Créer un aliment</button><p class="tiny" style="margin-top:10px">Aliments : table Ciqual 2025 de l’ANSES. Produits scannés : Open Food Facts.</p>`}
+function shNuAdd(){const f=FORM;return `<h2>${f.mode==='rec'?'Ajouter un ingrédient':'Ajouter · '+esc(NSLOTN[f.slot]||'')}</h2>${f.menu?`<p class="tiny" style="margin:-6px 0 10px;color:${NUC}">Pour mon menu du ${dayLabel(f.menu.day)}</p>`:''}<button class="btn pri wide" style="--c:${NUC};margin-bottom:10px" data-a="nuScan" data-s="${f.slot||''}">Scanner un code-barres</button><input type="search" placeholder="Rechercher un aliment ou une recette" value="${esc(f.q||'')}" data-in="nt" data-f="q" autocomplete="off"><div id="nuList" class="list" style="margin-top:6px">${nAddList()}</div><button class="btn wide" style="margin-top:12px" data-a="nuFoodNew">+ Créer un aliment</button><p class="tiny" style="margin-top:10px">Aliments : table Ciqual 2025 de l’ANSES. Produits scannés : Open Food Facts.</p>`}
 function nPrev(items){const T=nTot(items);return `<div class="g3" style="margin-top:12px;text-align:center"><div><b class="num" style="font-size:22px;color:${NUC}">${fr(T.kcal)}</b><div class="tiny">kcal</div></div><div><b class="num" style="font-size:22px;color:#ff6fae">${fr(T.prot,1)}</b><div class="tiny">protéines (g)</div></div><div><b class="num" style="font-size:22px;color:#ffd36b">${fr(T.gluc,1)}</b><div class="tiny">glucides (g)</div></div></div>`}
 function shNuQty(){const f=FORM,food=nFood(f.fid);if(!food)return '<p class="empty">Aliment introuvable.</p>';const c=nCat(food),h=nHabit(food.id),base=nPortion(food);const g=f.g;
  const it=nSnap(food,g,f);const raw=/^(0204|0205|0501|0502|0503|0601|0602|0603|07|1004|1005|1006|0902|0901)/.test(food.grp||'');
@@ -2190,7 +2202,7 @@ function shNuQty(){const f=FORM,food=nFood(f.fid);if(!food)return '<p class="emp
  ${f.opt?`${raw?'':`<label class="f">Cuisson</label><div class="chips" style="--c:${NUC}">${Object.keys(CUL).map(k=>`<button class="chip ${f.cu===k?'on':''}" data-a="nuOptSet" data-k="cu" data-v="${k}">${CUL[k]}</button>`).join('')}</div>`}
  <label class="f">Origine</label><div class="chips" style="--c:${NUC}">${Object.keys(ORL).map(k=>`<button class="chip ${f.or===k?'on':''}" data-a="nuOptSet" data-k="or" data-v="${k}">${ORL[k]}</button>`).join('')}</div>
  <div class="chips" style="margin-top:10px;--c:${NUC}"><button class="chip ${f.bio?'on':''}" data-a="nuOptSet" data-k="bio" data-v="1">Bio</button>${c.nitr?`<button class="chip ${f.sn?'on':''}" data-a="nuOptSet" data-k="sn" data-v="1">Sans nitrite</button>`:''}</div>`:''}
- <button class="btn pri wide" style="margin-top:16px;--c:${NUC}" data-a="nuQtySave">${f.mode==='rec'?'Ajouter à la recette':f.i!=null?'Enregistrer':'Ajouter'}</button>${f.i!=null&&f.mode!=='rec'?'<button class="btn wide dang" style="margin-top:8px" data-a="nuItemDel">Retirer de ce repas</button>':''}`}
+ ${f.menu?nPersChips():''}<button class="btn pri wide" style="margin-top:16px;--c:${NUC}" data-a="nuQtySave">${f.mode==='rec'?'Ajouter à la recette':f.i!=null?'Enregistrer':'Ajouter'}</button>${f.i!=null&&f.mode!=='rec'?'<button class="btn wide dang" style="margin-top:8px" data-a="nuItemDel">Retirer de ce repas</button>':''}`}
 function shNuRec(){const f=FORM,r=nRecs().find(x=>x.id===f.rid);if(!r)return '';const port=f.port||1,ch=f.choice||{};
  const its=nRecItems(r,1,ch).map(x=>({...x,g:x.g*port,cont:f.cont||''}));const ms=nMealScore(its);
  return `<h2>${esc(r.n)}</h2>${r.prov?'<p class="tiny" style="margin:-6px 0 8px">Quantités provisoires, à ajuster dans Recettes et objectif.</p>':''}
@@ -2198,7 +2210,7 @@ function shNuRec(){const f=FORM,r=nRecs().find(x=>x.id===f.rid);if(!r)return '';
  ${r.ings.map((x,i)=>x.alt&&x.alt.length?`<label class="f">Variante</label><div class="chips" style="--c:${NUC}">${[x.fid].concat(x.alt).map(fid=>{const fo=nFood(fid);return fo?`<button class="chip ${(ch[i]||x.fid)===fid?'on':''}" data-a="nuRecAlt" data-i="${i}" data-v="${fid}">${esc(fo.n.split(',')[0])}</button>`:''}).join('')}</div>`:'').join('')}
  ${r.ty==='repas'?`<label class="f">Réchauffé dans</label><div class="chips" style="--c:${NUC}">${[['verre','Verre'],['plastique','Plastique'],['','Non concerné']].map(([k,l])=>`<button class="chip ${(f.cont||'')===k?'on':''}" data-a="nuRecSet" data-k="cont" data-v="${k}">${l}</button>`).join('')}</div>`:''}
  ${nPrev(its)}${ms?`<div class="injrow"><span>Note de ce repas</span><b style="color:${nCol(ms.score)}">${ms.capped?LOCK+' ':''}${ms.score}/100</b></div>`:''}
- <button class="btn pri wide" style="margin-top:14px;--c:${NUC}" data-a="nuRecSave">${f.i!=null?'Enregistrer':'Ajouter'}</button>${f.i!=null?'<button class="btn wide dang" style="margin-top:8px" data-a="nuItemDel">Retirer de ce repas</button>':''}`}
+ ${f.menu?nPersChips():''}<button class="btn pri wide" style="margin-top:14px;--c:${NUC}" data-a="nuRecSave">${f.i!=null?'Enregistrer':'Ajouter'}</button>${f.i!=null?'<button class="btn wide dang" style="margin-top:8px" data-a="nuItemDel">Retirer de ce repas</button>':''}`}
 function nCritList(C){return C.map(c=>`<button class="injrow" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;color:inherit;cursor:pointer;text-align:left" data-a="nuLearn" data-k="${NCRIT_L[c.k]||'note'}"><span>${esc(c.l)} <span style="color:var(--neon);font-size:13px">ⓘ</span><small style="display:block;color:var(--dim);font-size:13px">${esc(c.txt)}</small></span><b class="num" style="color:${c.red?'#ff5f7a':nCol(c.r*100)};white-space:nowrap">${fr(c.pts,1)} / ${c.max}</b></button>`).join('')}
 function shNuDet(){const f=FORM,d=nDay(),e=nDayData(d);if(!e||!e.items)return '';
  if(f.v==='day'){const s=nDayScore(d);if(!s)return '';return `<h2>Ma note du ${dayLabel(d)}</h2><div class="sleepscore"><div class="big" style="color:${nCol(s.score)}">${s.score}</div><div class="muted">${s.done?'Journée complète, comptée dans mes stats.':'Journée pas encore marquée comme complète : elle ne compte pas encore dans mes stats.'}</div></div>
@@ -2239,7 +2251,7 @@ function nuPlan(){nEnsure();const n=S.core.nutri,E=nEstim(),kt=nTarget(),A2=nAdj
  <div class="injrow"><span>Protéines visées<small style="display:block;color:var(--dim);font-size:13px">1,8 g par kg de poids de corps</small></span><b>${nProtT()} g</b></div></section>
  <section class="card" style="--c:${NUC}"><div class="h2">Ajustement de la semaine</div>${A2.ok?`<p class="muted" style="margin:0">Poids moyen : ${fr(A2.m0,1)} kg puis ${fr(A2.m1,1)} kg, soit ${A2.rate>=0?'+':''}${fr(A2.rate,2)} kg en une semaine (visé : ${A2.exp>=0?'+':''}${fr(A2.exp,2)} kg). ${A2.cd>=4?`Calculé sur mes ${A2.cd} journées complètes (${fr(A2.base)} kcal en moyenne).`:'Moins de 4 journées complètes cette semaine : calculé sur ma cible actuelle.'}</p>
  ${Math.abs(A2.delta)<75?'<p style="margin:10px 0 0"><b>Je garde ma cible actuelle.</b> Mon poids suit l’objectif.</p>':`<p style="margin:10px 0 0">Proposition : <b>${A2.delta>0?'+':''}${fr(A2.delta)} kcal</b>, soit ${fr(A2.nt)} kcal par jour.</p><button class="btn pri wide" style="margin-top:10px;--c:${NUC}" data-a="nuAdj">Appliquer ${fr(A2.nt)} kcal</button>`}`:`<p class="muted" style="margin:0">${A2.txt}</p>`}<p class="tiny" style="margin-top:8px">Je me pèse environ tous les 2 jours, le matin. La moyenne gomme les variations d’eau.</p></section>
- <section class="card" style="--c:${NUC}"><div class="h2">Comprendre</div><p class="muted" style="margin:0 0 10px">Le calcul de ma note, chaque critère, les additifs, NOVA, les vitamines et minéraux, les rappels.</p><button class="btn wide" data-a="nuLearnList">Ouvrir les fiches ›</button></section>
+ ${nMenuCard()}<section class="card" style="--c:${NUC}"><div class="h2">Comprendre</div><p class="muted" style="margin:0 0 10px">Le calcul de ma note, chaque critère, les additifs, NOVA, les vitamines et minéraux, les rappels.</p><button class="btn wide" data-a="nuLearnList">Ouvrir les fiches ›</button></section>
  <section class="card" style="--c:${NUC}"><div class="h2">Mes recettes <button class="btn sm pri" style="--c:${NUC}" data-a="nuRecNew">+ Nouvelle</button></div>${nRecs().map(r=>{const T=nRecTot(r),ms=nMealScore(nRecItems(r));return `<button class="injrow" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;color:inherit;cursor:pointer;text-align:left" data-a="nuRecEdit" data-id="${r.id}"><span>${esc(r.n)}<small style="display:block;color:var(--dim);font-size:13px">${r.ty==='collation'?'Collation':'Repas'} · ${fr(T.kcal)} kcal · ${fr(T.prot)} g de protéines${r.cons?' · '+r.cons+' j au frigo':''}${r.prov?' · quantités provisoires':''}</small></span><b style="color:${nCol(ms&&ms.score)}">${ms?(ms.capped?LOCK+' ':'')+ms.score:''}</b></button>`}).join('')}</section>
  <section class="card" style="--c:${NUC}"><div class="h2">Mes aliments <button class="btn sm" data-a="nuFoodNew">+ Créer</button></div>${nPerso().length?nPerso().map(p=>`<button class="injrow" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;color:inherit;cursor:pointer;text-align:left" data-a="nuFoodEdit" data-id="${p.id}"><span>${esc(p.n)}<small style="display:block;color:var(--dim);font-size:13px">${p.brand?esc(p.brand)+' · ':''}${fr(p.v.kcal||0)} kcal pour 100 g · NOVA ${p.nova||'?'}${p.ean?' · scanné':''}</small></span><b>›</b></button>`).join(''):'<p class="empty">Les aliments que je crée ou scanne apparaîtront ici.</p>'}</section>`;return h}
 function shNuRecEdit(){const r=NRE;const its=r.ings.map(x=>{const f=nFood(x.fid);return f?nSnap(f,x.g,{cu:r.cu}):null}).filter(Boolean);const ms=nMealScore(its);
@@ -2267,6 +2279,9 @@ function ntIn(t){const f=t.dataset.f,v=t.value;
  if(f==='fn'){NFOOD.n=v;return}if(f==='fport'){NFOOD.port=num(v)||null;return}
  if(f==='fv'){const k=t.dataset.k;if(v.trim()==='')delete NFOOD.v[k];else NFOOD.v[k]=num(v);return}
  if(f==='code'){FORM.code=v.replace(/\D/g,'');return}
+ if(f==='cook'){if(v){FORM.cook=v;clearTimeout(window.__ck);window.__ck=setTimeout(()=>{if(SH)drawSheet()},350)}return}
+ if(f==='shx'){(S.core.nuShop=S.core.nuShop||{}).xt=v;return}
+ if(f.startsWith('ray:')){const fid=f.slice(4);(S.core.nuRay=S.core.nuRay||{})[fid]=v;S.core.nuShop.open=null;touch('core');if(SH)drawSheet();return}
  if(f==='fadd'){NFOOD.add=v.split(/[,;\s]+/).map(s=>s.trim().toUpperCase()).filter(s=>/^E\d{3,4}[A-Z]?$/.test(s));return}}
 function nBackTo(fn){const i=NAV.map(x=>x.r).lastIndexOf(fn);if(i<0){closeSheet();return}const p=NAV[i];NAV=NAV.slice(0,i);FORM=p.form;SH={r:p.r,form:p.form};drawSheet()}
 function shNuGone(){const d=FORM.nd||nDay(),e=nDayData(d),it=e&&e.items[FORM.i];if(!it)return '';return `<h2>${esc(it.n)}</h2><p class="muted">${it.kind==='rec'?'Cette recette a été supprimée':'Cet aliment a été supprimé'} : la ligne garde ses valeurs (${fr(nKcal([it]))} kcal).</p><button class="btn wide dang" style="margin-top:10px" data-a="nuItemDel">Retirer de ce repas</button>`}
@@ -2282,20 +2297,22 @@ Object.assign(A,{
  nuOptSet:d=>{const k=d.k;if(k==='bio'||k==='sn')FORM[k]=!FORM[k];else FORM[k]=FORM[k]===d.v?'':d.v;drawSheet()},
  nuQtySave:()=>{const food=nFood(FORM.fid);if(!food||!FORM.g){toast('Quantité manquante');return}
   if(FORM.mode==='rec'){NRE.ings.push({fid:food.id,g:FORM.g,alt:[]});nBackTo(shNuRecEdit);return}
-  const d=FORM.nd||nDay(),e=nRec(d,true);const it={...nSnap(food,FORM.g,FORM),slot:FORM.slot,id:uid()};
+  const MN=FORM.menu;const d=FORM.nd||nDay(),e=MN?nMenuCell(MN):nRec(d,true);const it={...nSnap(food,FORM.g,FORM),slot:FORM.slot,id:uid()};if(MN)it.pers=FORM.pers||1;
   if(FORM.i!=null&&e.items[FORM.i]){it.slot=e.items[FORM.i].slot;it.id=e.items[FORM.i].id;e.items[FORM.i]=it}else{e.items.push(it);nHabAdd(food.id,FORM.g,FORM.slot);touch('core')}
+  if(MN){touch('core');nBackTo(shNuMenu);toast('Ajouté à mon menu');return}
   nSave(d);closeSheet();toast(food.n.split(',')[0]+' · '+fr(nKcal([it]))+' kcal')},
  nuRecSet:d=>{FORM[d.k]=d.k==='port'?num(d.v):d.v;drawSheet()},
  nuRecAlt:d=>{FORM.choice={...(FORM.choice||{}),[d.i]:d.v};drawSheet()},
- nuRecSave:()=>{const r=nRecs().find(x=>x.id===FORM.rid);if(!r)return;const d=FORM.nd||nDay(),e=nRec(d,true);
-  const it={kind:'rec',rid:r.id,n:r.n,port:FORM.port||1,choice:FORM.choice||{},cont:FORM.cont||'',cu:r.cu,ings:nRecItems(r,1,FORM.choice||{}),slot:FORM.slot,id:uid()};
+ nuRecSave:()=>{const r=nRecs().find(x=>x.id===FORM.rid);if(!r)return;const MN=FORM.menu;const d=FORM.nd||nDay(),e=MN?nMenuCell(MN):nRec(d,true);
+  const it={kind:'rec',rid:r.id,n:r.n,port:FORM.port||1,choice:FORM.choice||{},cont:FORM.cont||'',cu:r.cu,ings:nRecItems(r,1,FORM.choice||{}),slot:FORM.slot,id:uid()};if(MN){it.pers=FORM.pers||1;const old=e.items[FORM.i];if(FORM.i!=null&&old&&old.batch)it.batch=old.batch}
   if(FORM.i!=null&&e.items[FORM.i]){it.slot=e.items[FORM.i].slot;it.id=e.items[FORM.i].id;e.items[FORM.i]=it}else{e.items.push(it);nHabAdd(r.id,1,FORM.slot);touch('core')}
+  if(MN){touch('core');nBackTo(shNuMenu);toast('Ajouté à mon menu');return}
   nSave(d);closeSheet();toast(r.n+' · '+fr(nKcal([it]))+' kcal')},
  nuItem:d=>{const dd=nDay(),e=nDayData(dd);const it=e&&e.items[+d.i];if(!it)return;FORM={slot:it.slot,nd:dd,i:+d.i};
   if(it.kind==='rec'){FORM={...FORM,rid:it.rid,port:it.port,choice:it.choice||{},cont:it.cont||''};sheet(nRecs().find(x=>x.id===it.rid)?shNuRec:shNuGone);return}
   if(!nFood(it.fid)){sheet(shNuGone);return}
   nGoQty(it.fid,{it,i:+d.i})},
- nuItemDel:()=>{const d=FORM.nd||nDay(),e=nDayData(d);if(e&&FORM.i!=null){const x=e.items.splice(FORM.i,1)[0];nSave(d);closeSheet();toast('Retiré : '+(x?x.n.split(',')[0]:''))}},
+ nuItemDel:()=>{if(FORM.menu){const c=nMenuCell(FORM.menu).items;if(FORM.i!=null){const x=c.splice(FORM.i,1)[0];touch('core');nBackTo(shNuMenu);toast('Retiré du menu : '+(x?x.n.split(',')[0]:''))}return}const d=FORM.nd||nDay(),e=nDayData(d);if(e&&FORM.i!=null){const x=e.items.splice(FORM.i,1)[0];nSave(d);closeSheet();toast('Retiré : '+(x?x.n.split(',')[0]:''))}},
  nuLikeY:d=>{const dd=nDay(),y=dstr(addDays(pdate(dd),-1)),ye=nDayData(y);if(!ye||!ye.items)return;const e=nRec(dd,true);ye.items.filter(x=>x.slot===d.s).forEach(x=>e.items.push({...JSON.parse(JSON.stringify(x)),id:uid()}));nSave(dd);render();toast('Repas de la veille repris')},
  nuDone:()=>{const d=nDay(),e=nRec(d,true);e.done=!e.done;nSave(d);render();toast(e.done?'Journée complète : comptée dans mes stats':'Journée marquée incomplète')},
  nuDet:d=>{FORM={v:d.v};sheet(shNuDet)},
@@ -2512,7 +2529,7 @@ function shNuLearn(){const k=FORM.lk;if(k==='note')return shNuHow();const L=NLEA
  if(k==='vitmin')return `<h2>Vitamines et minéraux</h2><p class="muted">L’appli compare mes apports moyens de la semaine aux besoins de référence de l’ANSES, et aux limites hautes de l’EFSA. Négligé : moins de 70 % du besoin ; très négligé : moins de 50 %.</p><div class="list">${Object.keys(NINFO).map(x=>`<button class="li" style="--c:${NUC}" data-a="nuVit" data-k="${x}"><span class="dot"></span><span class="grow"><b>${NREFL[x]}</b></span></button>`).join('')}</div>`;
  return `<h2>${L[0]}</h2>${L[1]}`}
 Object.assign(A,{
- nuScan:d=>{const slot=d.s||FORM.slot||(FORM.mode==='rec'?'':nSlotNow());FORM={slot:FORM.mode==='rec'?'':slot,mode:FORM.mode,nd:FORM.nd||nDay(),code:''};sheet(shNuScan)},
+ nuScan:d=>{const slot=d.s||FORM.slot||(FORM.mode==='rec'?'':nSlotNow());FORM={slot:FORM.mode==='rec'?'':slot,mode:FORM.mode,nd:FORM.nd||nDay(),code:'',menu:FORM.menu,pers:FORM.pers};sheet(shNuScan)},
  nuScanHome:()=>{FORM={slot:nSlotNow(),nd:nDay(),code:''};sheet(shNuScan)},
  nuCamStart:()=>{FORM.cam=1;const bx=$('#nuCamBox');if(bx)bx.style.display='block';const bt=$('#sheet [data-a=nuCamStart]');if(bt)bt.remove();nStartScan()},
  nuCamStop:()=>{nStopScan();FORM.cam=0;FORM.msg='';drawSheet()},
@@ -2564,8 +2581,8 @@ window.addEventListener('popstate',()=>{if(NOEXIT)return;
  if(TAB!=='semaine'){A.back();histTrap();return}
  if(VDAY){A.dayToday();histTrap();return}
  histTrap();confirmBox('Quitter l’appli ?','Mes données sont enregistrées. Je retrouverai l’appli là où je l’ai laissée.','Quitter',()=>{NOEXIT=true;try{window.close()}catch(e){}history.go(-2)})});
-const RESTO={shSport:()=>shSport(FORM.s),shAllEx:()=>shAllEx(),shQuickEx:()=>shQuickEx()};
-function saveSpot(){try{let sh=null;if(SH){const r=SH.r,src=String(r);const nm=r===shAllEx?'shAllEx':r===shQuickEx?'shQuickEx':/shSport\(/.test(src)?'shSport':null;if(nm)sh={n:nm,f:JSON.parse(JSON.stringify(FORM,(k,v)=>typeof v==='function'?undefined:v))}}localStorage.setItem('pp.spot',JSON.stringify({tab:TAB,ctab:typeof CTAB!=='undefined'?CTAB:null,sh,t:Date.now()}))}catch(e){}}
+const RESTO={shSport:()=>shSport(FORM.s),shAllEx:()=>shAllEx(),shQuickEx:()=>shQuickEx(),shNuMenu:()=>shNuMenu(),shNuShop:()=>shNuShop()};
+function saveSpot(){try{let sh=null;if(SH){const r=SH.r,src=String(r);const nm=r===shAllEx?'shAllEx':r===shQuickEx?'shQuickEx':r===shNuMenu?'shNuMenu':r===shNuShop?'shNuShop':/shSport\(/.test(src)?'shSport':null;if(nm)sh={n:nm,f:JSON.parse(JSON.stringify(FORM,(k,v)=>typeof v==='function'?undefined:v))}}localStorage.setItem('pp.spot',JSON.stringify({tab:TAB,ctab:typeof CTAB!=='undefined'?CTAB:null,sh,t:Date.now()}))}catch(e){}}
 function restoreSpot(){try{const o=JSON.parse(localStorage.getItem('pp.spot')||'null');if(!o||Date.now()-o.t>6*36e5)return;if(o.tab&&o.tab!=='live'&&o.tab!=='semaine'){TAB=o.tab;TABH=['semaine']}if(o.ctab&&typeof CTAB!=='undefined')CTAB=o.ctab;render();if(o.sh&&RESTO[o.sh.n]){FORM=o.sh.f||{};SH=null;sheet(RESTO[o.sh.n])}}catch(e){}}
 setInterval(()=>{if(READY)saveSpot()},2000);document.addEventListener('visibilitychange',()=>{if(document.hidden&&READY)saveSpot()});
 
@@ -2577,9 +2594,120 @@ Object.assign(A,{
  qxNew:()=>{const g=FORM.g||'pecs';FORM={name:'',g,kind:'p',kd:5,pick:id=>{FORM={q:'',ex:id,sets:[qxDefSet(EX[id])]};sheet(shQuickEx)}};sheet(shExNew)},
 });
 
-const APP_VER='2.0';
+/* ================= 2.1 : menus de la semaine et liste de courses ================= */
+const NMENU=()=>S.core.nuMenus||(S.core.nuMenus={});
+function nMenuCell(mn){const M=NMENU(),wk=M[mn.k]||(M[mn.k]={}),dd=wk[mn.day]||(wk[mn.day]={});return {items:dd[mn.slot]||(dd[mn.slot]=[])}}
+function nMenuGet(k,day,slot){const M=S.core.nuMenus||{};return ((M[k]||{})[day]||{})[slot]||[]}
+function nPersChips(){const p=FORM.pers||1;return `<label class="f">Pour combien de personnes ? <span class="tiny">(compte seulement pour les courses)</span></label><div class="chips" style="--c:${NUC}">${[1,2,3,4].map(v=>`<button class="chip ${p===v?'on':''}" data-a="nuPers" data-v="${v}">${v}</button>`).join('')}</div>`}
+/* conservation : durée de la recette, raccourcie selon les ingrédients fragiles */
+function nConsOf(it){const r=nRecs().find(x=>x.id===it.rid);let c=(r&&r.cons)||3;(it.ings||[]).forEach(x=>{const n=nrm(x.n||'');if(/crevette|encornet|calmar|moule|poisson cru/.test(n))c=Math.min(c,2);else if(/poulet|dinde|volaille/.test(n))c=Math.min(c,3);else if(/salade|laitue|roquette|mache/.test(n)&&/wrap|tortilla/.test(nrm(it.n||'')))c=Math.min(c,2)});return c}
+function nConsAlert(it,day){if(!it.batch)return null;const dd=Math.round((pdate(day)-pdate(it.batch.cook))/864e5),c=nConsOf(it);return dd>c?{dd,c}:null}
+function nMenuDays(k){const m=keyMon(k);return Array.from({length:7},(_,i)=>dstr(addDays(m,i)))}
+function nMenuAll(k){const out=[];nMenuDays(k).forEach(day=>NSLOTS.forEach(([sl])=>nMenuGet(k,day,sl).forEach((it,i)=>out.push({day,slot:sl,it,i}))));return out}
+function nMenuWeekScore(k){const sc=[];nMenuDays(k).forEach(day=>NSLOTS.forEach(([sl])=>{const its=nMenuGet(k,day,sl);if(its.length){const ms=nMealScore(its);if(ms)sc.push(ms.score)}}));return sc.length?Math.round(sc.reduce((a,b)=>a+b,0)/sc.length):null}
+function nEaten(day,slot){const e=nDayData(day);return !!(e&&e.items&&e.items.some(x=>x.slot===slot&&x.fromMenu))}
+function shNuMenu(){const f=FORM;const k=f.mk||curKey();const days=nMenuDays(k);const td=realToday();const ws=nMenuWeekScore(k);const kt=nTarget(),pt=nProtT();
+ let h=`<h2>Mes menus</h2><div class="calh" style="margin:0 0 8px"><button class="btn sm ghost" data-a="nuMenuWk" data-d="-1" aria-label="Semaine précédente">‹</button><b>Semaine ${k.slice(-2).replace(/^0/,'')} · ${dayLabel(days[0])} → ${dayLabel(days[6])}</b><button class="btn sm ghost" data-a="nuMenuWk" data-d="1" aria-label="Semaine suivante">›</button></div>
+ <div class="row" style="gap:8px;margin-bottom:10px"><button class="btn sm" data-a="nuBatch">Cuisiner une recette</button><button class="btn sm" data-a="nuMenuCopy">Reprendre la semaine dernière</button><button class="btn sm pri" style="--c:${NUC}" data-a="nuShop">Ma liste de courses</button></div>
+ ${ws!=null?`<div class="injrow"><span>Note prévue de la semaine<small>Moyenne des repas prévus</small></span><b style="color:${nCol(ws)};font-size:20px">${ws}/100</b></div>`:'<p class="tiny">Je remplis les cases avec mes recettes ou des aliments : les notes et les calories prévues s’affichent ici.</p>'}`;
+ days.forEach(day=>{const all=[].concat(...NSLOTS.map(([sl])=>nMenuGet(k,day,sl)));const T=nTot(all);const isT=day===td;
+  h+=`<div class="mday${isT?' today':''}"><div class="between"><b>${(s=>s[0].toUpperCase()+s.slice(1))(dayLabel(day))}${isT?' · aujourd’hui':''}</b>${all.length?`<span class="tiny"><b style="color:${T.kcal>kt*1.1?'#ff9a3c':NUC}">${fr(T.kcal)}</b> / ${fr(kt)} kcal · <b style="color:#ff6fae">${fr(T.prot)}</b> / ${pt} g prot.</span>`:''}</div>`;
+  NSLOTS.forEach(([sl,lab])=>{const its=nMenuGet(k,day,sl);const ms=its.length?nMealScore(its):null;const eaten=nEaten(day,sl);
+   h+=`<div class="mslot"><div class="between"><span class="tiny" style="color:var(--dim)">${lab}</span><span class="row" style="flex-wrap:nowrap;gap:6px">${ms?`<b class="tiny" style="color:${nCol(ms.score)}">${ms.capped?LOCK+' ':''}${ms.score}</b>`:''}${its.length&&day<=td?`<button class="btn sm ${eaten?'':'pri'}" style="--c:${NUC};min-height:30px;padding:0 10px" data-a="nuAte" data-day="${day}" data-s="${sl}">${eaten?'✓ Mangé':'J’ai mangé ça'}</button>`:''}<button class="btn sm ghost" style="min-height:30px;padding:0 10px" data-a="nuMenuAdd" data-day="${day}" data-s="${sl}" aria-label="Ajouter">+</button></span></div>
+   ${its.map((it,i)=>{const al=nConsAlert(it,day);return `<button class="mit" data-a="nuMenuItem" data-day="${day}" data-s="${sl}" data-i="${i}"><span>${esc(it.kind==='rec'?it.n:it.n.split(',')[0])}${it.kind==='rec'&&it.port&&it.port!==1?' ×'+fr(it.port,1):''}${it.kind!=='rec'?' · '+fr(it.g)+' g':''}${(it.pers||1)>1?` · <span style="color:#ffd36b">${it.pers} pers.</span>`:''}${al?`<em class="malert">⚠ ${al.dd} j après la cuisson (conservation ${al.c} j)</em>`:it.batch?`<em class="tiny" style="color:var(--dim);font-style:normal"> · cuisiné le ${dayLabel(it.batch.cook)}</em>`:''}</span><span class="tiny">${fr(nKcal([it]))} kcal</span></button>`}).join('')}</div>`});
+  h+='</div>'});
+ return h}
+/* batch cooking */
+function shNuBatch(){const f=FORM;const R=nRecs().filter(r=>r.ty!=='collation'||true);const r=R.find(x=>x.id===f.rid);
+ let h=`<h2>Cuisiner une recette</h2><p class="muted" style="margin:0 0 8px">Je prépare plusieurs portions un jour, puis je les répartis sur mes repas.</p><label class="f">Recette</label><div class="list">${R.map(x=>`<button class="li ${f.rid===x.id?'on':''}" style="--c:${NUC}" data-a="nuBatchRec" data-id="${x.id}"><span class="dot"></span><span class="grow"><b>${esc(x.n)}</b><small>${x.cons?'Se garde '+x.cons+' j au frigo':''}</small></span>${f.rid===x.id?'<b style="color:'+NUC+'">✓</b>':''}</button>`).join('')}</div>`;
+ if(!r)return h;const cons=nConsOf({rid:r.id,n:r.n,ings:nRecItems(r,1,f.choice||{})});
+ const days=Array.from({length:7},(_,i)=>dstr(addDays(pdate(f.cook),i)));
+ h+=`${r.ings.map((x,i)=>x.alt&&x.alt.length?`<label class="f">Variante</label><div class="chips" style="--c:${NUC}">${[x.fid].concat(x.alt).map(fid=>{const fo=nFood(fid);return fo?`<button class="chip ${((f.choice||{})[i]||x.fid)===fid?'on':''}" data-a="nuBatchAlt" data-i="${i}" data-v="${fid}">${esc(fo.n.split(',')[0])}</button>`:''}).join('')}</div>`:'').join('')}
+ <label class="f">Jour de cuisson</label><input type="date" value="${f.cook}" data-in="nt" data-f="cook"><p class="tiny">Se garde ${cons} jour${cons>1?'s':''} au frigo${cons<((r.cons)||3)?' avec cette variante':''}.</p>
+ <label class="f">Où je mange les portions (${(f.cells||[]).length} choisie${(f.cells||[]).length>1?'s':''})</label><div class="bgrid">${days.map(day=>{const dd=Math.round((pdate(day)-pdate(f.cook))/864e5);return `<div class="bday"><span class="tiny">${dayLabel(day)}</span>${['dej','din'].map(sl=>{const key=day+'|'+sl,on=(f.cells||[]).includes(key),late=dd>cons;return `<button class="chip xs ${on?'on':''}${late?' late':''}" data-a="nuBatchCell" data-v="${key}">${sl==='dej'?'Midi':'Soir'}${late?' ⚠':''}</button>`}).join('')}</div>`}).join('')}</div>
+ ${(f.cells||[]).some(c=>Math.round((pdate(c.split('|')[0])-pdate(f.cook))/864e5)>cons)?`<p class="malert" style="display:block">⚠ Certaines portions dépassent la durée de conservation (${cons} j) : à congeler ou à cuisiner plus tard.</p>`:''}
+ <button class="btn pri wide" style="margin-top:14px;--c:${NUC}" data-a="nuBatchSave" ${(f.cells||[]).length?'':'disabled'}>Placer ${(f.cells||[]).length} portion${(f.cells||[]).length>1?'s':''} dans mes menus</button>`;return h}
+/* liste de courses */
+const NRAY=['Fruits et légumes','Viandes et poissons','Crèmerie et œufs','Épicerie salée','Épicerie sucrée','Surgelés','Boissons','Autres'];
+function nRayOf(fid,f){const o=(S.core.nuRay||{})[fid];if(o)return o;const g=(f&&f.grp)||'',n=nrm((f&&f.n)||'');
+ if(/surgele/.test(n))return 'Surgelés';if(/^(persil|ciboulette|basilic|coriandre|menthe|aneth|estragon)/.test(n))return 'Fruits et légumes';if(/^0(201|202|204)/.test(g))return 'Fruits et légumes';if(/^0203|^0205|^03|^10|^0902|^0901/.test(g))return /beurre/.test(n)?'Crèmerie et œufs':'Épicerie salée';if(g==='0410'||/^05/.test(g)||/beurre|creme fraiche/.test(n))return 'Crèmerie et œufs';
+ if(/^04/.test(g))return 'Viandes et poissons';if(/^06/.test(g))return 'Boissons';if(/^07/.test(g))return 'Épicerie sucrée';if(/^08/.test(g))return 'Surgelés';
+ if(/(^| )oeufs?( |,|$)|lait|yaourt|skyr|fromage|creme/.test(n))return 'Crèmerie et œufs';if(/poulet|boeuf|porc|jambon|poisson|saumon|thon|crevette/.test(n))return 'Viandes et poissons';if(/pomme|banane|tomate|carotte|courgette|salade|fruit|legume/.test(n))return 'Fruits et légumes';return 'Autres'}
+const NPLACRX=/(^| )(sel|poivre|epice|curry|paprika|cumin|herbe|huile|vinaigre|whey|proteine en poudre|flocons? d avoine|noix|amande|noisette|cajou|pistache|levure|bouillon)( |$|,)/;
+function nUnit(f,g){const n=nrm(f.n||'');const r5=v=>v<100?Math.max(10,Math.ceil(v/10)*10):Math.ceil(v/50)*50;
+ if(/^(riz|pates|semoule|quinoa|boulgour|lentilles|pois chiche|haricot sec|sarrasin)/.test(n)&&!/cuit/.test(n)){const p=g<=500?1:Math.ceil(g/500);return `${p} paquet${p>1?'s':''} de 500 g`}
+ if(/^(riz|pates|semoule|quinoa|boulgour)/.test(n)&&/cuit/.test(n)){const cru=g/2.5;const p=Math.ceil(cru/500);return `${p} paquet${p>1?'s':''} de 500 g (≈ ${r5(cru)} g cru)`}
+ if(/^lait/.test(n)){const l=Math.ceil(g/1030*2)/2;return `${fr(l,1)} L`}
+ if(/(^| )oeufs?( |,|$)/.test(n)){const u=Math.ceil(g/55);const b=u<=6?6:12*Math.ceil(u/12);return `${u} œuf${u>1?'s':''} · boîte de ${b<=6?6:b}`}
+ if(/yaourt|yogourt/.test(n)){const u=Math.ceil(g/125);return `${u} pot${u>1?'s':''} de 125 g`}
+ if(/skyr|fromage blanc|fromage frais/.test(n)){const u=Math.ceil(g/500);return `${u} pot${u>1?'s':''} de 500 g`}
+ return `≈ ${r5(g)} g`}
+function nShopPeriod(){const sh=S.core.nuShop||{};const k=sh.k||curKey();const days=nMenuDays(k);const from=sh.rest?realToday():days[0];return {k,days:days.filter(d=>d>=from),rest:!!sh.rest}}
+function nShopLines(){const P=nShopPeriod();const acc={};const seen=S.core.nuPlacSeen||(S.core.nuPlacSeen={});const plac=S.core.nuPlac||(S.core.nuPlac=[]);
+ P.days.forEach(day=>NSLOTS.forEach(([sl])=>nMenuGet(P.k,day,sl).forEach(it=>{const pers=it.pers||1;
+  const list=it.kind==='rec'?(it.ings||[]).map(x=>({fid:x.fid,g:x.g*(it.port||1)*pers})):[{fid:it.fid,g:it.g*pers}];
+  list.forEach(x=>{if(!x.fid)return;const o=acc[x.fid]||(acc[x.fid]={fid:x.fid,g:0});o.g+=x.g})})));
+ return Object.values(acc).map(o=>{const f=nFood(o.fid)||{n:'Aliment',grp:''};if(!seen[o.fid]){seen[o.fid]=1;if(NPLACRX.test(nrm(f.n)))plac.push(o.fid)}return {...o,f,ray:nRayOf(o.fid,f),unit:nUnit(f,o.g),plac:plac.includes(o.fid)}})}
+function shNuShop(){const sh=S.core.nuShop||(S.core.nuShop={});const P=nShopPeriod();const L=nShopLines();const chk=sh.chk||{},have=sh.have||{};const extra=sh.extra||[];
+ const act=L.filter(l=>!l.plac&&!have[l.fid]);const done=act.filter(l=>chk[l.fid]).length+extra.filter(x=>x.c).length;const tot=act.length+extra.length;
+ let h=`<h2>Ma liste de courses</h2><div class="calh" style="margin:0 0 8px"><button class="btn sm ghost" data-a="nuShopWk" data-d="-1" aria-label="Semaine précédente">‹</button><b>Semaine ${P.k.slice(-2).replace(/^0/,'')}</b><button class="btn sm ghost" data-a="nuShopWk" data-d="1" aria-label="Semaine suivante">›</button></div>
+ <div class="chips" style="--c:${NUC}"><button class="chip ${P.rest?'':'on'}" data-a="nuShopRest" data-v="0">Semaine entière</button><button class="chip ${P.rest?'on':''}" data-a="nuShopRest" data-v="1">Jours restants</button></div>
+ <p class="tiny">D’après mes menus (${P.days.length} jour${P.days.length>1?'s':''}), multipliés par le nombre de personnes de chaque repas. ${tot?done+' / '+tot+' dans le panier.':''}</p>`;
+ if(!L.length&&!extra.length)return h+'<p class="empty">Mes menus de cette période sont vides : je remplis d’abord Mes menus.</p>'+nShopAddRow();
+ NRAY.forEach(ray=>{const ls=act.filter(l=>l.ray===ray),ex=extra.map((x,i)=>({...x,i})).filter(x=>(x.ray||'Autres')===ray);if(!ls.length&&!ex.length)return;
+  h+=`<div class="h3">${ray}</div>`+ls.sort((a,b)=>a.f.n>b.f.n?1:-1).map(l=>`<div class="shl${chk[l.fid]?' on':''}"><button class="shc" data-a="nuShopChk" data-v="${l.fid}" aria-label="Cocher">${chk[l.fid]?'✓':''}</button><button class="grow shn" data-a="nuShopChk" data-v="${l.fid}"><b>${esc(l.f.n.split(',')[0])}</b><small>${esc(l.unit)} · ${fr(l.g)} g</small></button><button class="btn sm ghost" style="min-height:30px;padding:0 8px" data-a="nuShopMenu" data-v="${l.fid}" aria-label="Options">⋯</button></div>${sh.open===l.fid?`<div class="shopt"><button class="chip xs" data-a="nuShopHave" data-v="${l.fid}">J’en ai déjà cette fois</button><button class="chip xs" data-a="nuShopPlac" data-v="${l.fid}">Toujours dans mon placard</button><select data-in="nt" data-f="ray:${l.fid}" aria-label="Rayon">${NRAY.map(r=>`<option ${r===l.ray?'selected':''}>${r}</option>`).join('')}</select></div>`:''}`).join('')
+   +ex.map(x=>`<div class="shl${x.c?' on':''}"><button class="shc" data-a="nuShopXChk" data-i="${x.i}">${x.c?'✓':''}</button><button class="grow shn" data-a="nuShopXChk" data-i="${x.i}"><b>${esc(x.t)}</b><small>ajouté à la main</small></button><button class="trash" data-a="nuShopXDel" data-i="${x.i}" aria-label="Retirer">${TRASH}</button></div>`).join('')});
+ const hv=L.filter(l=>!l.plac&&have[l.fid]),pl=L.filter(l=>l.plac);
+ if(hv.length)h+=`<div class="h3">Déjà à la maison cette fois</div>`+hv.map(l=>`<div class="shl dim"><span class="grow">${esc(l.f.n.split(',')[0])}</span><button class="chip xs" data-a="nuShopHave" data-v="${l.fid}">Remettre</button></div>`).join('');
+ if(pl.length)h+=`<div class="h3">Mon placard (jamais dans la liste)</div>`+pl.map(l=>`<div class="shl dim"><span class="grow">${esc(l.f.n.split(',')[0])}</span><button class="chip xs" data-a="nuShopPlac" data-v="${l.fid}">Retirer du placard</button></div>`).join('');
+ return h+nShopAddRow()+`<div class="g2" style="margin-top:14px"><button class="btn" data-a="nuShopCopy">Copier la liste</button><button class="btn ghost" data-a="nuShopReset">Tout décocher</button></div>`}
+function nShopAddRow(){return `<div class="h3">Ajouter une ligne</div><div class="row" style="flex-wrap:nowrap;gap:8px"><input class="grow" placeholder="Ex. éponges, café…" value="${esc((S.core.nuShop||{}).xt||'')}" data-in="nt" data-f="shx"><button class="btn sm pri" style="--c:${NUC}" data-a="nuShopX">Ajouter</button></div>`}
+function nShopText(){const sh=S.core.nuShop||{};const L=nShopLines().filter(l=>!l.plac&&!(sh.have||{})[l.fid]);const ex=sh.extra||[];let t='Ma liste de courses\n';
+ NRAY.forEach(ray=>{const ls=L.filter(l=>l.ray===ray),xs=ex.filter(x=>(x.ray||'Autres')===ray);if(!ls.length&&!xs.length)return;t+='\n'+ray+'\n'+ls.map(l=>`${(sh.chk||{})[l.fid]?'☑':'☐'} ${l.f.n.split(',')[0]} : ${l.unit}`).join('\n')+(ls.length&&xs.length?'\n':'')+xs.map(x=>`${x.c?'☑':'☐'} ${x.t}`).join('\n')+'\n'});return t}
+/* repas prévus aujourd'hui, sur la carte Mon alimentation */
+function nMenuToday(d){const k=wkey(pdate(d));const sl=NSLOTS.filter(([s])=>nMenuGet(k,d,s).length&&!nEaten(d,s));if(!sl.length)return '';
+ return `<div class="mtoday"><span class="tiny" style="color:var(--dim)">Prévu dans mes menus</span>${sl.map(([s,l])=>`<div class="between" style="margin-top:6px"><span class="tiny"><b>${l}</b> · ${esc(nMenuGet(k,d,s).map(x=>x.kind==='rec'?x.n:x.n.split(',')[0]).join(', '))}</span><button class="btn sm pri" style="--c:${NUC};min-height:30px;padding:0 10px" data-a="nuAte" data-day="${d}" data-s="${s}">J’ai mangé ça</button></div>`).join('')}</div>`}
+function nMenuCard(){const k=curKey();const n=nMenuAll(k).length;const ws=nMenuWeekScore(k);
+ return `<section class="card" style="--c:${NUC}"><div class="h2">Mes menus</div><p class="muted" style="margin:0 0 10px">${n?n+' plat'+(n>1?'s':'')+' prévu'+(n>1?'s':'')+' cette semaine'+(ws!=null?' · note prévue '+ws+'/100':''):'Je prévois mes repas de la semaine, puis la liste de courses se fait toute seule.'}</p><div class="g2"><button class="btn pri" style="--c:${NUC}" data-a="nuMenu">Ouvrir mes menus</button><button class="btn" data-a="nuShop">Ma liste de courses</button></div></section>`}
+
+Object.assign(A,{
+ nuMenu:()=>{FORM={mk:curKey()};sheet(shNuMenu)},
+ nuMenuWk:d=>{const m=addDays(keyMon(FORM.mk||curKey()),7*num(d.d));FORM.mk=wkey(m);drawSheet();$('#sheet').scrollTop=0},
+ nuMenuAdd:d=>{const k=FORM.mk||curKey();FORM={slot:d.s,q:'',nd:d.day,menu:{k,day:d.day,slot:d.s},pers:1};sheet(shNuAdd)},
+ nuMenuItem:d=>{const k=FORM.mk||curKey();const mn={k,day:d.day,slot:d.s};const cell=nMenuCell(mn).items;const it=cell[+d.i];if(!it)return;
+  FORM={slot:d.s,nd:d.day,menu:mn,i:+d.i,pers:it.pers||1};if(it.kind==='rec'){FORM={...FORM,rid:it.rid,port:it.port,choice:it.choice||{},cont:it.cont||''};sheet(nRecs().find(x=>x.id===it.rid)?shNuRec:shNuGone);return}
+  if(!nFood(it.fid)){sheet(shNuGone);return}nGoQty(it.fid,{it,i:+d.i})},
+ nuPers:d=>{FORM.pers=+d.v;drawSheet()},
+ nuAte:d=>{const k=wkey(pdate(d.day));const its=nMenuGet(k,d.day,d.s);if(!its.length)return;const e=nRec(d.day,true);
+  if(nEaten(d.day,d.s)){e.items=e.items.filter(x=>!(x.slot===d.s&&x.fromMenu));nSave(d.day);SH?drawSheet():render();toast('Repas retiré de ma journée');return}
+  its.forEach(x=>{const c=JSON.parse(JSON.stringify(x));delete c.pers;delete c.batch;e.items.push({...c,slot:d.s,id:uid(),fromMenu:1})});nSave(d.day);SH?drawSheet():render();toast(NSLOTN[d.s]+' ajouté à ma journée · modifiable')},
+ nuMenuCopy:()=>{const k=FORM.mk||curKey();const pk=wkey(addDays(keyMon(k),-7));const P=(S.core.nuMenus||{})[pk];if(!P){toast('Rien la semaine dernière');return}
+  confirmBox('Reprendre la semaine dernière ?','Les repas de la semaine précédente sont copiés jour par jour et remplacent ceux de cette semaine.','Reprendre',()=>{const M=NMENU();const nw={};Object.entries(P).forEach(([day,sl])=>{nw[dstr(addDays(pdate(day),7))]=JSON.parse(JSON.stringify(sl))});Object.values(nw).forEach(sl=>Object.values(sl).forEach(L=>L.forEach(it=>{if(it.batch)it.batch={...it.batch,cook:dstr(addDays(pdate(it.batch.cook),7))}})));M[k]=nw;touch('core');toast('Semaine reprise')})},
+ nuBatch:()=>{FORM={rid:null,cook:realToday()>=nMenuDays(FORM.mk||curKey())[0]?realToday():nMenuDays(FORM.mk||curKey())[0],cells:[],choice:{}};sheet(shNuBatch)},
+ nuBatchRec:d=>{FORM.rid=d.id;FORM.choice={};drawSheet()},
+ nuBatchAlt:d=>{FORM.choice={...(FORM.choice||{}),[d.i]:d.v};drawSheet()},
+ nuBatchCell:d=>{const c=FORM.cells||(FORM.cells=[]);const i=c.indexOf(d.v);if(i>=0)c.splice(i,1);else c.push(d.v);drawSheet()},
+ nuBatchSave:()=>{const f=FORM,r=nRecs().find(x=>x.id===f.rid);if(!r||!f.cells.length)return;const bid=uid();
+  f.cells.forEach(c=>{const [day,sl]=c.split('|');const cell=nMenuCell({k:wkey(pdate(day)),day,slot:sl}).items;cell.push({kind:'rec',rid:r.id,n:r.n,port:1,choice:f.choice||{},cont:'',cu:r.cu,ings:nRecItems(r,1,f.choice||{}),id:uid(),pers:1,batch:{id:bid,cook:f.cook}})});
+  touch('core');toast(f.cells.length+' portion'+(f.cells.length>1?'s':'')+' de '+r.n+' placée'+(f.cells.length>1?'s':''));nBackTo(shNuMenu)},
+ nuShop:()=>{const sh=S.core.nuShop||(S.core.nuShop={});const k=(SH&&FORM.mk)||curKey();if(sh.k!==k){sh.k=k;sh.chk={};sh.have={}}touch('core');FORM={};sheet(shNuShop)},
+ nuShopWk:d=>{const sh=S.core.nuShop;sh.k=wkey(addDays(keyMon(sh.k||curKey()),7*num(d.d)));sh.chk={};sh.have={};touch('core');drawSheet()},
+ nuShopRest:d=>{S.core.nuShop.rest=d.v==='1';touch('core');drawSheet()},
+ nuShopChk:d=>{const sh=S.core.nuShop,c=sh.chk||(sh.chk={});c[d.v]=!c[d.v];if(!c[d.v])delete c[d.v];buzz(10);touch('core');drawSheet()},
+ nuShopMenu:d=>{const sh=S.core.nuShop;sh.open=sh.open===d.v?null:d.v;drawSheet()},
+ nuShopHave:d=>{const sh=S.core.nuShop,h2=sh.have||(sh.have={});h2[d.v]=!h2[d.v];if(!h2[d.v])delete h2[d.v];sh.open=null;touch('core');drawSheet()},
+ nuShopPlac:d=>{const P=S.core.nuPlac||(S.core.nuPlac=[]);const i=P.indexOf(d.v);if(i>=0)P.splice(i,1);else P.push(d.v);S.core.nuShop.open=null;touch('core');drawSheet()},
+ nuShopX:()=>{const sh=S.core.nuShop;const t=(sh.xt||'').trim();if(!t)return;(sh.extra=sh.extra||[]).push({t,ray:'Autres',c:false});sh.xt='';touch('core');drawSheet()},
+ nuShopXChk:d=>{const x=S.core.nuShop.extra[+d.i];x.c=!x.c;touch('core');drawSheet()},
+ nuShopXDel:d=>{S.core.nuShop.extra.splice(+d.i,1);touch('core');drawSheet()},
+ nuShopCopy:async()=>{try{await navigator.clipboard.writeText(nShopText());toast('Liste copiée : je peux la coller ou l’envoyer')}catch(e){toast('Copie impossible ici')}},
+ nuShopReset:()=>{const sh=S.core.nuShop;sh.chk={};(sh.extra||[]).forEach(x=>x.c=false);touch('core');drawSheet()},
+});
+
+const APP_VER='2.1';
 /* types : n = nouveauté, a = amélioration, c = correction. [type, titre court, détail] */
 const NEWS=[
+ {v:'2.1',n:'Menus et liste de courses',d:'6 déc. 2026 · 13 h 35',t:[['n','Mes menus de la semaine','Planification → Mon alimentation : 7 jours × 4 repas, avec mes recettes (variante, portions) ou des aliments. Calories, protéines et note prévues par jour et pour la semaine.'],['n','Cuisiner une recette','Je prépare plusieurs portions un jour et je les répartis sur mes repas ; alerte si une portion dépasse la durée de conservation.'],['n','J’ai mangé ça','Un tap copie un repas prévu dans ma journée, modifiable ensuite. Aussi sur la carte Mon alimentation.'],['n','Ma liste de courses','Faite à partir de mes menus (semaine entière ou jours restants), rangée par rayons, avec des quantités d’achat lisibles et les grammes exacts.'],['n','Mon placard et J’en ai déjà','Les produits toujours chez moi sortent de la liste ; une case pour ceux que j’ai déjà cette fois.'],['n','Cocher en magasin, copier la liste','Les coches restent, même hors ligne. Ajout d’une ligne à la main et copie en texte.'],['n','Nombre de personnes','Par repas, pour les courses seulement : ma note n’en tient pas compte.'],['a','Reprendre la semaine dernière','Copie les menus de la semaine précédente.']]},
  {v:'2.0',n:'Navigation et jours passés',d:'6 déc. 2026 · 13 h 30',t:[['n','Changer de jour sur Ma semaine','Flèches ‹ › autour de la date : tout ce que je saisis s’applique au jour affiché. Un bandeau orange et « Revenir à aujourd’hui » évitent de se tromper.'],['n','Glisser pour changer d’onglet','Un grand geste à gauche ou à droite passe de Semaine à Rangs, Planification et Stats.'],['n','Glisser pour changer de mois','Dans le calendrier.'],['n','Retour du téléphone','Il revient en arrière dans l’appli et demande confirmation avant de quitter.'],['n','Reprise là où j’étais','Si l’appli se ferme, elle rouvre le même onglet et la même fenêtre.'],['n','Nouveaux sports','Padel, tennis de table, rugby, arts martiaux et d’autres, chacun avec son icône ; le ski est retiré.'],['a','Calendrier plus lisible','Les points des sports restent visibles même sur un jour très chargé.'],['a','Icônes dans les Stats','Chaque section a son icône.'],['a','Exercice rapide','Point orange, 2 récents, puis les muscles en mosaïque et « Créer un nouvel exercice ».'],['a','Fin du choix de date dans les fenêtres','Remplacé par le changement de jour sur Ma semaine.']]},
  {v:'1.9',n:'Caméra sur demande',d:'5 déc. 2026 · 18 h 10',t:[['a','La caméra ne s’ouvre plus toute seule','L’écran de scan propose d’abord des boutons ; la caméra ne démarre que si je touche « Ouvrir la caméra ».'],['a','Boutons rangés','Ouvrir la caméra, prendre une photo, choisir une photo, taper le code, puis le diagnostic en bas.'],['n','Fermer la caméra','Bouton pour l’arrêter sans quitter l’écran.']]},
  {v:'1.8',n:'Nouveautés plus lisibles',d:'5 déc. 2026 · 15 h 40',t:[['a','Écran des mises à jour repensé','Changements rangés par couleur : nouveautés en vert, améliorations en bleu, corrections en orange.'],['a','En-tête compact','Numéro, nom, date et heure de la version bien visibles ; plus d’icône coupée.'],['a','Versions précédentes rangées','Chaque ancienne version se déplie d’un tap.']]},
