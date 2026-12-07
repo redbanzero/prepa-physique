@@ -315,6 +315,53 @@ body.resting #vdbar{bottom:calc(150px + env(safe-area-inset-bottom))}
 .sugc{margin-top:8px;padding:10px 12px;border-radius:12px;border:1px solid rgba(53,224,138,.35);background:rgba(53,224,138,.06);font-size:14px}
 .sugchip{display:block;width:100%;margin:4px 0 2px;padding:5px 8px;border-radius:9px;border:1px dashed rgba(53,224,138,.45);background:rgba(53,224,138,.06);color:#9ff0c6;font-size:12.5px;text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cdet .sdr{grid-template-columns:minmax(0,1fr) 60px 46px}
+
+/* ---------- 2.6 : thèmes (data-th sur <html>) ---------- */
+html[data-th="p"]{--p1:rgba(25,6,45,.72)}
+html[data-th="p"] body{background:linear-gradient(180deg,#1a0633 0%,#3b0a4d 45%,#7a1450 75%,#ff6a3d 100%) fixed}
+html[data-th="p"] body::after{content:'';position:fixed;left:-50%;right:-50%;bottom:0;height:38vh;z-index:-1;pointer-events:none;background:linear-gradient(transparent 0 96%,#ff3fd8 96%) 0 0/100% 34px,linear-gradient(90deg,transparent 0 97%,#ff3fd8 97%) 0 0/48px 100%;transform:perspective(260px) rotateX(62deg);transform-origin:bottom;opacity:.45}
+html[data-th="p"] h1{font-family:'Archivo Black',sans-serif;font-style:normal;text-transform:uppercase;letter-spacing:-.03em;font-size:clamp(14px,4.7vw,20px);white-space:nowrap;background:linear-gradient(180deg,#ffe36e 0%,#ff9a4d 38%,#ff4f9a 72%,#c03cff 100%);-webkit-background-clip:text;background-clip:text;color:transparent!important;text-shadow:none!important;filter:drop-shadow(0 2px 0 #1a0633)}
+html[data-th="p"] nav.tabs{background:rgba(26,6,51,.92)}
+html[data-th="p"] .sheet{background:#1d0836;border-top-color:rgba(255,79,154,.5)}
+html[data-th="p"] .tabs .plus span{box-shadow:0 0 0 5px #1d0836,0 0 22px rgba(255,79,154,.55)}
+
+html[data-th="m"]{color-scheme:light;--bg:#f3f4f7;--p1:#fff;--p2:#f1f2f6;--p3:rgba(0,0,0,.04);--line:#e4e6ec;--ink:#1c1f2a;--dim:#6c7183;--faint:#a3a7b5;--neon:#3d5afe}
+html[data-th="m"] body{background:#f3f4f7;color:#1c1f2a;font-family:Inter,Barlow,system-ui,sans-serif}
+html[data-th="m"] *{text-shadow:none!important}
+html[data-th="m"] h1{color:#1c1f2a;font-family:Inter,sans-serif;font-style:normal;font-weight:800;font-size:clamp(22px,7vw,28px);letter-spacing:-.02em}
+html[data-th="m"] .h2,html[data-th="m"] h2,html[data-th="m"] .blk{font-family:Inter,sans-serif;font-style:normal;font-weight:700;color:#1c1f2a}
+html[data-th="m"] .card,html[data-th="m"] .tile,html[data-th="m"] .fmini,html[data-th="m"] .btn,html[data-th="m"] .chip,html[data-th="m"] .icobtn,html[data-th="m"] .sync,html[data-th="m"] .kpi,html[data-th="m"] .li{box-shadow:0 1px 2px rgba(20,25,40,.06)!important;border-color:#e6e8ee!important;border-radius:14px!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html[data-th="m"] .card.neon{border-color:#dfe5ff!important;background:linear-gradient(135deg,#eef1ff,#f6f0ff)!important}
+html[data-th="m"] .tile{border-top:3px solid var(--c)!important;background:color-mix(in srgb,var(--c) 9%,#fff)!important}
+html[data-th="m"] .fmini{background:linear-gradient(90deg,#fff8e1,#fff)!important;border-color:#f6e7b8!important}
+html[data-th="m"] .kpi{background:#f4f6ff!important}html[data-th="m"] .kpi:nth-child(3n+2){background:#effbf6!important}html[data-th="m"] .kpi:nth-child(3n){background:#fff3f7!important}
+html[data-th="m"] svg,html[data-th="m"] svg g,html[data-th="m"] svg circle,html[data-th="m"] svg path,html[data-th="m"] .aico,html[data-th="m"] .sti,html[data-th="m"] .allico,html[data-th="m"] .tile svg,html[data-th="m"] .hl,html[data-th="m"] nav.tabs button.on svg{filter:none!important}
+html[data-th="m"] .ring svg line{stroke:rgba(0,0,0,.13)}html[data-th="m"] .ring svg circle[stroke*='.08'],html[data-th="m"] .ring svg circle[stroke*='.07']{stroke:rgba(0,0,0,.07)}
+html[data-th="m"] .ring radialGradient stop{stop-opacity:0}
+html[data-th="m"] [fill='#3a3160']{fill:#dedce8}html[data-th="m"] .lg[style*='3a3160']{background:#dedce8!important}
+html[data-th="m"] .pcthero b{color:#1c1f2a}
+html[data-th="m"] .tiny,html[data-th="m"] .muted,html[data-th="m"] small,html[data-th="m"] .tile .st small{color:var(--dim)}
+html[data-th="m"] nav.tabs{background:#fff;border-top:1px solid #e6e8ee}html[data-th="m"] nav.tabs button{color:#9a9cab}html[data-th="m"] nav.tabs button.on{color:#1c1f2a}html[data-th="m"] nav.tabs button.on svg{stroke:#3d5afe}
+html[data-th="m"] .tabs .plus span{box-shadow:0 0 0 5px #fff,0 6px 18px rgba(61,90,254,.25)}
+html[data-th="m"] header.top{background:var(--bg)}
+html[data-th="m"] .glowpulse,html[data-th="m"] .card.btn.wide{background:#fff!important;border-color:#e4e6ec!important;color:#1c1f2a!important;animation:none!important}
+html[data-th="m"] .icobtn,html[data-th="m"] .sync{background:#fff!important}html[data-th="m"] .icobtn svg,html[data-th="m"] .sync svg{stroke:#3d5afe}
+html[data-th="m"] .fmini .fnum{box-shadow:none!important}
+html[data-th="m"] input,html[data-th="m"] select,html[data-th="m"] textarea{background:#fff!important;color:#1c1f2a!important;border:1px solid #dfe2ea!important}html[data-th="m"] input::placeholder{color:#a3a7b5}
+html[data-th="m"] .cycline{background:#eef1ff!important;color:#2b3a8f!important;border-color:#dfe5ff!important}
+html[data-th="m"] .sheet{background:#fff;border-top:1px solid #e4e6ec;box-shadow:0 -10px 40px rgba(20,25,40,.12)}
+html[data-th="m"] .scrim{background:rgba(20,22,35,.35)}
+html[data-th="m"] #toast{background:#1c1f2a;color:#fff;border-color:#1c1f2a}
+html[data-th="m"] .chip.on{background:#3d5afe!important;color:#fff!important;border-color:#3d5afe!important}
+html[data-th="m"] .btn.pri{color:#fff!important}
+html[data-th="p"] .sheethead{background:#1d0836}
+html[data-th="m"] .sheethead{background:#fff}
+html[data-th="m"] [fill='#2c2552'],html[data-th="m"] [fill='#3b3266'],html[data-th="m"] ellipse[fill='#2c2552']{fill:#dfe1ea}html[data-th="m"] g[stroke='#0d0a1c']{stroke:#fff}html[data-th="m"] svg text[fill='#9a93b8']{fill:#6c7183}
+html[data-th="m"] .stepper,html[data-th="m"] .thumb,html[data-th="m"] .bigfig{background:#f4f5f9}
+html[data-th="m"] .mtile,html[data-th="m"] .qxset,html[data-th="m"] .mday{background:#fff}html[data-th="m"] .mday{border-color:#e4e6ec}
+html[data-th="m"] .qhead{background:#eef1ff!important;color:#1c1f2a!important;border-color:#dfe5ff!important}
+html[data-th="m"] .dnb{background:#eef1ff;color:#3d5afe;border-color:#dfe5ff}
+html[data-th="m"] .sugc,html[data-th="m"] .sugchip{color:#13795b!important;background:#effbf6!important;border-color:#bfe9d8!important}
 </style>
 </head>
 <body>
@@ -640,6 +687,12 @@ const DPFX=PCUR==='main'?'':'p-'+PCUR+'-';
 function prfSave(){PRF.updated=Date.now();try{localStorage.setItem(PRF_K,JSON.stringify(PRF))}catch(e){}if(typeof dirty!=='undefined'){dirty.add('__prf');clearTimeout(saveT);saveT=setTimeout(flush,500)}}
 const prfCur=()=>PRF.list.find(q=>q.id===PCUR)||PRF.list[0];
 const LSK=PCUR==='main'?'palier.v1':'palier.v1.p.'+PCUR;
+const THEMES=[['base','Néon rétro','L’actuel, par défaut',['#0a0814','#d878ff','#ff8a1e']],['p','Synthwave','Dégradé coucher de soleil, titres façon affiche de jeu',['#3b0a4d','#ff4f9a','#ff9a4d']],['m','Clair net','Fond clair, touches pastel',['#f3f4f7','#3d5afe','#ffe9f0']]];
+const THF={p:'family=Archivo+Black',m:'family=Inter:wght@400;500;600;700;800'};
+function applyTheme(t){t=THEMES.some(x=>x[0]===t)?t:'base';const h=document.documentElement;if(t==='base')h.removeAttribute('data-th');else h.setAttribute('data-th',t);
+ if(THF[t]&&!document.getElementById('thf-'+t)){const l=document.createElement('link');l.id='thf-'+t;l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?'+THF[t]+'&display=swap';document.head.appendChild(l)}
+ const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='m'?'#f3f4f7':t==='p'?'#1a0633':'#0a0814';try{localStorage.setItem('pp.th.'+PCUR,t)}catch(e){}}
+try{applyTheme(localStorage.getItem('pp.th.'+PCUR)||'base')}catch(e){}
 let S={core:null,weeks:{}};
 let DB=null,UID=null,READY=false,saveT=null,writing=false;
 const dirty=new Set();
@@ -753,7 +806,7 @@ function sleepH(bed,wake){let d=toMin(wake)-toMin(bed);if(d<=0)d+=1440;return d/
 /* ancien calcul du sommeil remplacé en V11 */
 
 /* ---------- rendu ---------- */
-function render(){
+function render(){if(S&&S.core&&(S.core.theme||'base')!==(document.documentElement.getAttribute('data-th')||'base'))applyTheme(S.core.theme||'base');
  if(!READY)return;
  document.querySelectorAll('#tabs [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===TAB));
  const m=monday(new Date()),su=addDays(m,6);
@@ -1641,7 +1694,7 @@ function syncCard(){const PA=window.PALIER_AUTH;if(!PA)return '';if(!PA.configur
  const em=PA.email();if(em)return `<section class="card neon" style="--c:var(--ok)"><div class="h2">Synchronisation</div><p class="muted" style="margin:0 0 10px">Connecté : <b>${esc(em)}</b>. Mes données restent sur ce téléphone et s’envoient dès qu’il y a du réseau. Les autres appareils se mettent à jour en direct.</p><button class="btn pri wide" style="--c:var(--ok)" data-a="syncNow">Synchroniser maintenant</button><button class="btn ghost wide" style="margin-top:8px" data-a="syLogout">Me déconnecter</button></section>`;
  return `<section class="card neon"><div class="h2">Synchronisation</div><p class="muted" style="margin:0 0 8px">Je me connecte pour retrouver mes données sur mes autres appareils. Sans connexion, tout marche en local.</p><input type="email" placeholder="E-mail" value="${esc(FORM.syM||'')}" data-in="form" data-f="syM" autocomplete="email"><input type="password" placeholder="Mot de passe (6 caractères min.)" style="margin-top:8px" data-in="form" data-f="syP" autocomplete="current-password"><div class="g2" style="margin-top:10px"><button class="btn pri" data-a="syLogin">Me connecter</button><button class="btn" data-a="syReg">Créer mon compte</button></div><button class="tgtb tiny" style="margin-top:8px;color:var(--neon)" data-a="syReset">Mot de passe oublié</button></section>`}
 function vData(){const n=allSessions().length,wk=Object.keys(S.weeks).length;
- return syncState()+syncCard()+prfCard()+`<section class="card"><div class="h2">Mes réglages</div><div class="injrow"><span>Cycles 3 semaines + 1 de décharge<small>${S.core.period===false?'Désactivés':'Semaine '+(cycPos()||'–')+' du cycle'}</small></span><button class="btn sm" data-a="periodTog">${S.core.period===false?'Activer':'Désactiver'}</button></div><div class="injrow"><span>Mon besoin de sommeil<small>Pour le score de ma nuit</small></span><button class="btn sm" data-a="needOpen">${hm(sNeed())}</button></div><div class="injrow"><span>Début de mon suivi<small>Pour le rang de régularité</small></span><button class="btn sm" data-a="startEdit">${S.core.startDate?dayLabel(S.core.startDate):'–'}</button></div><div class="injrow"><span>Ma fréquence cardiaque<small>Repos ${S.core.profile.fcRepos||50} · max ${S.core.profile.fcMax||190}</small></span><button class="btn sm" data-a="fcOpen">Modifier</button></div><div class="injrow"><span>Poids pour les calculs<small>Repris de ma dernière pesée</small></span><b class="num">${fr(BW(),1)} kg</b></div><div class="injrow"><span>Texte agrandi<small>Plus lisible en séance</small></span><button class="btn sm" data-a="txtTog">${S.core.bigTxt?'Activé':'Désactivé'}</button></div><div class="injrow"><span>Animations de record<small>Le flash néon quand je bats un record</small></span><button class="btn sm" data-a="flashTog">${S.core.noFlash?'Désactivées':'Activées'}</button></div><div class="injrow"><span>Guide de départ<small>Profil, matériel, tests</small></span><button class="btn sm" data-a="onbRedo">Revoir</button></div><div class="injrow"><span>Nouveautés<small>Version ${APP_VER} · ${esc(NEWS[0].n)} · ${NEWS[0].d}</small></span><button class="btn sm" data-a="newsOpen">Voir</button></div></section><section class="card neon"><div class="h2">Ma sauvegarde</div><p class="muted" style="margin:0 0 10px">Mes données sont déjà enregistrées sur mon compte (nuage vert). Ce fichier est une copie de sécurité en plus : ${n} séances, ${wk} semaines.</p>${DLS?'<button class="btn pri wide" style="--c:var(--ok)" data-a="bkExport">Enregistrer le fichier de sauvegarde</button>':''}<button class="btn wide" style="margin-top:8px" data-a="bkCopy">Copier la sauvegarde (texte)</button>
+ return syncState()+syncCard()+prfCard()+themeCard()+`<section class="card"><div class="h2">Mes réglages</div><div class="injrow"><span>Cycles 3 semaines + 1 de décharge<small>${S.core.period===false?'Désactivés':'Semaine '+(cycPos()||'–')+' du cycle'}</small></span><button class="btn sm" data-a="periodTog">${S.core.period===false?'Activer':'Désactiver'}</button></div><div class="injrow"><span>Mon besoin de sommeil<small>Pour le score de ma nuit</small></span><button class="btn sm" data-a="needOpen">${hm(sNeed())}</button></div><div class="injrow"><span>Début de mon suivi<small>Pour le rang de régularité</small></span><button class="btn sm" data-a="startEdit">${S.core.startDate?dayLabel(S.core.startDate):'–'}</button></div><div class="injrow"><span>Ma fréquence cardiaque<small>Repos ${S.core.profile.fcRepos||50} · max ${S.core.profile.fcMax||190}</small></span><button class="btn sm" data-a="fcOpen">Modifier</button></div><div class="injrow"><span>Poids pour les calculs<small>Repris de ma dernière pesée</small></span><b class="num">${fr(BW(),1)} kg</b></div><div class="injrow"><span>Texte agrandi<small>Plus lisible en séance</small></span><button class="btn sm" data-a="txtTog">${S.core.bigTxt?'Activé':'Désactivé'}</button></div><div class="injrow"><span>Animations de record<small>Le flash néon quand je bats un record</small></span><button class="btn sm" data-a="flashTog">${S.core.noFlash?'Désactivées':'Activées'}</button></div><div class="injrow"><span>Guide de départ<small>Profil, matériel, tests</small></span><button class="btn sm" data-a="onbRedo">Revoir</button></div><div class="injrow"><span>Nouveautés<small>Version ${APP_VER} · ${esc(NEWS[0].n)} · ${NEWS[0].d}</small></span><button class="btn sm" data-a="newsOpen">Voir</button></div></section><section class="card neon"><div class="h2">Ma sauvegarde</div><p class="muted" style="margin:0 0 10px">Mes données sont déjà enregistrées sur mon compte (nuage vert). Ce fichier est une copie de sécurité en plus : ${n} séances, ${wk} semaines.</p>${DLS?'<button class="btn pri wide" style="--c:var(--ok)" data-a="bkExport">Enregistrer le fichier de sauvegarde</button>':''}<button class="btn wide" style="margin-top:8px" data-a="bkCopy">Copier la sauvegarde (texte)</button>
  <div class="h3">Restaurer</div><label class="btn wide" style="cursor:pointer">Choisir un fichier de sauvegarde<input type="file" accept=".json,application/json,text/plain" data-a="bkImport" hidden></label><button class="btn wide" style="margin-top:8px" data-a="bkPaste">Coller une sauvegarde (texte)</button><p class="tiny">La restauration remplace toutes les données actuelles, après confirmation.</p></section><section class="card" style="border-color:rgba(255,95,122,.45)"><div class="h2">Repartir de zéro</div><p class="muted" style="margin:0 0 10px">Efface toutes mes données, ici et sur mes autres appareils, puis relance le guide de départ.</p><button class="btn wide dang" data-a="resetAll">Tout remettre à zéro</button></section>`}
 function doImport(txt){let j;try{j=JSON.parse(txt)}catch(e){toast('Fichier illisible');return}if(!j||!j.core||!j.weeks){toast('Ce n’est pas une sauvegarde Prépa Physique');return}
  confirmBox('Restaurer cette sauvegarde ?','Toutes mes données actuelles seront remplacées par celles du fichier ('+Object.keys(j.weeks).length+' semaines).','Restaurer',()=>{S={core:j.core,weeks:j.weeks};migrate();EX=EXM();touch('core',...Object.keys(S.weeks));lsSave();render();toast('Sauvegarde restaurée')})}
@@ -1920,6 +1973,9 @@ function weekRecapCard(){const k=revueKey();if(!k)return '';const w=S.weeks[k];
  return `<section class="card neon" style="--c:#7fa8ff"><div class="between"><div class="h2" style="margin:0">Ma semaine ${k.slice(-2).replace(/^0/,'')} en bref</div><button class="btn sm ghost" data-a="recapSeen" data-k="${k}">OK</button></div>
  <p style="margin:8px 0 0">${k===realKey()?'':`<b style="font-size:22px">${tot} %</b> de mes objectifs · `}${nS} séance${nS>1?'s':''}</p>${K.length?`<p class="tiny" style="margin:4px 0 0">${K.map(([l,v])=>`${l} <b style="color:${qCol(v)}">${v}</b>`).join(' · ')}</p>`:''}
  <p class="tiny" style="margin:8px 0 0;color:var(--ink)">Semaine prochaine : ${pri?pri[1]:'semaine solide, je garde le rythme'}.</p>${foldBtn('revue','Détails')}${det}</section>`}
+/* ---------- 2.6 : thèmes ---------- */
+function themeCard(){const cur=S.core.theme||'base';return `<section class="card"><div class="h2">Thème</div><div class="list">${THEMES.map(([id,n,d,c])=>`<button class="li${cur===id?' on':''}" data-a="setTheme" data-v="${id}" aria-pressed="${cur===id}"><span style="display:inline-flex;flex:none;width:46px;height:30px;border-radius:8px;overflow:hidden;border:1px solid var(--line)">${c.map(x=>`<i style="flex:1;background:${x}"></i>`).join('')}</span><span class="grow"><b>${n}</b><small>${d}</small></span>${cur===id?'<b style="color:var(--neon)">✓</b>':''}</button>`).join('')}</div><p class="tiny" style="margin:8px 0 0">Chaque profil garde son thème.</p></section>`}
+Object.assign(A,{setTheme:d=>{S.core.theme=d.v;touch('core');applyTheme(d.v);render()}});
 /* ---------- 2.5 : profils ---------- */
 function prfDot(q,sz=30){return `<span class="pdot" style="--c:${q.c};width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.48)}px">${esc((q.n||'?').trim().charAt(0).toUpperCase())}</span>`}
 function prfChip(){if(PRF.list.length<2)return '';const q=prfCur();return `<button class="icobtn" style="padding:0;width:40px;height:40px" data-a="prfOpen" aria-label="Profil : ${esc(q.n)}">${prfDot(q,30)}</button>`}
@@ -2903,9 +2959,10 @@ Object.assign(A,{
  nuSugShop:d=>{const sh=S.core.nuShop||(S.core.nuShop={});(sh.extra=sh.extra||[]).push({t:d.n,ray:'Autres',c:false});touch('core');toast(d.n+' ajouté à ma liste de courses')},
 });
 
-const APP_VER='2.5';
+const APP_VER='2.6';
 /* types : n = nouveauté, a = amélioration, c = correction. [type, titre court, détail] */
 const NEWS=[
+{v:'2.6',n:'Thèmes',d:'7 déc. 2026 · 11 h 55',t:[['n','3 thèmes au choix','Réglages ⚙ → Thème : Néon rétro (l’actuel, par défaut), Synthwave (dégradé coucher de soleil, titres façon affiche de jeu) ou Clair net (fond clair, touches pastel). Chaque profil garde le sien.']]},
 {v:'2.5',n:'Profils et moins d’infos à l’écran',d:'6 déc. 2026 · 15 h 40',t:[['n','Plusieurs profils','Réglages ⚙ → Profils : j’ajoute un profil (prénom, couleur), chacun avec ses propres données. L’appli s’ouvre toujours sur le profil par défaut ★. Avec 2 profils ou plus, une pastille en haut permet de changer.'],['a','Ma semaine en bref','Le dimanche et le lundi, une seule carte : objectifs, séances, nuits, mental, assiette, et une seule priorité pour la semaine suivante. Le reste se déplie.'],['a','Une note du jour','« Ma note du jour » est la seule note mise en avant ; je touche pour voir le détail. Les tuiles disent simplement Bien, Correct ou À revoir.'],['a','Détails repliés','Nuit et mental : la note d’abord, le détail et les 7 derniers jours se déplient.'],['n','Partager mon récap du mois','Bouton « Partager l’image », avec mes nuits et mon assiette du mois sur l’image.']]},
 {v:'2.4',n:'Retour sans quitter',d:'6 déc. 2026 · 15 h 35',t:[['c','Le bouton retour ne ferme plus l’appli','Sur l’accueil, le retour du téléphone affiche seulement un rappel. Pour quitter, je passe par le bouton accueil du téléphone. Avant, Chrome ignorait parfois ma protection et l’appli se fermait d’un coup.']]},
 {v:'2.3',n:'Produit habituel et vérification',d:'6 déc. 2026 · 15 h 20',t:[['n','Mon produit habituel','Dans la liste de courses, le bouton ⋯ d’un ingrédient propose les produits que j’ai déjà scannés qui lui ressemblent. J’en choisis un : il s’affiche sous l’ingrédient et dans la liste copiée.'],['a','Vérification complète','Tous les écrans ont été repassés avant la première vraie semaine.']]},
