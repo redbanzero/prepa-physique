@@ -351,6 +351,8 @@ body.resting #vdbar{bottom:calc(150px + env(safe-area-inset-bottom))}
 .wcirc{list-style:none;margin:0;padding:0;width:100%;max-width:440px}.wcirc li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.wcirc .thumb{width:64px;height:48px;flex:none}.wcirc b{display:block}.wcirc small{color:var(--mu);font-weight:600}
 .wrnd{margin-top:8px;font-size:18px;color:var(--dim)}.wrnd b{font:700 40px 'Barlow Condensed',sans-serif;color:var(--ink)}
 .wbtns{display:flex;gap:10px}.wbtns .btn{min-height:58px;font-size:18px}.wbig{flex:2;--c:var(--mu)}.wsm{flex:1;white-space:nowrap;padding-left:8px;padding-right:8px}
+.clrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.clrow.off{opacity:.45}.clrow b{display:block;font-size:15px;line-height:1.2}.clrow small{display:block;color:var(--dim);font-size:12px;margin-top:2px}
+.clck{width:30px;height:30px;flex:none;border-radius:9px;border:1.5px solid #2fd4c0;background:color-mix(in srgb,#2fd4c0 18%,transparent);color:#2fd4c0;font-weight:800;cursor:pointer}.clrow.off .clck{background:none}
 .rmbox{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:10px 12px;border-radius:14px;border:1px solid color-mix(in srgb,var(--mu) 50%,transparent);background:color-mix(in srgb,var(--mu) 10%,transparent)}.rmbox small{display:block;color:var(--dim);font-size:12px;font-weight:400}.rmv{font-size:26px;color:var(--mu);white-space:nowrap}.rmbox .rmv small{display:inline;font-size:14px;color:var(--mu)}
 .slot.slim{padding:6px 0;margin-top:6px}.slotl{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer;padding:4px 0}
 .thumbc{display:flex;flex-direction:column;align-items:center;gap:4px;flex:none}.thumbc .thumb{width:58px;height:44px}
@@ -2485,7 +2487,7 @@ function nuCard(){nEnsure();const d=nDay(),td=today(),y=dstr(addDays(pdate(today
   return it.length?{id:k,ic:SLI[k],lab:l,val:`${ms.capped?LOCK+' ':''}${ms.score} <small style="color:${nCol(ms.score)}">(${qWord(ms.score).toLowerCase()})</small>`,vc:'var(--ink)',sub:`${fr(ms.kcal)} kcal · ${it.length} élément${it.length>1?'s':''}`,c:NUC,panel:()=>slotHtml(k)}
    :(()=>{const yE=nDayData(dstr(addDays(pdate(d),-1)));const yh=yE&&yE.items&&yE.items.some(x=>x.slot===k);return yh?{id:k,ic:SLI[k],lab:l,val:'<span style="color:var(--dim);font-size:15px">+ Ajouter</span>',sub:'Ou comme la veille',c:NUC,panel:()=>slotHtml(k)}:{id:k,ic:SLI[k],lab:l,val:'<span style="color:var(--dim);font-size:15px">+ Ajouter</span>',sub:'Rien pour l’instant',c:NUC,a:'nuAdd',da:` data-s="${k}"`}})()}),2);
  h+=`<button class="btn wide ${e&&e.done?'pri':''}" style="margin-top:14px" data-a="nuDone">${e&&e.done?'✓ Journée complète, comptée dans mes stats':'J’ai tout saisi pour cette journée'}</button>
- <button class="btn wide" style="margin-top:8px;--c:${NUC}" data-a="nuScanHome">Scanner un produit</button><div class="between" style="margin-top:10px"><button class="btn sm ghost" data-a="nuWeek">Ma semaine alimentaire ›</button><button class="btn sm ghost" data-a="nuPlanGo">Recettes et objectif ›</button></div></section>`;return h}
+ <div class="g2" style="margin-top:8px"><button class="btn" style="--c:${NUC}" data-a="nuScanHome">Scanner un produit</button><button class="btn" style="--c:${NUC}" data-a="clPaste">Coller un repas de Claude</button></div><div class="between" style="margin-top:10px"><button class="btn sm ghost" data-a="nuWeek">Ma semaine alimentaire ›</button><button class="btn sm ghost" data-a="nuPlanGo">Recettes et objectif ›</button></div></section>`;return h}
 /* ---------- feuilles ---------- */
 function nSearch(q){const I=nIdx();const Q=nrm(q).split(' ').filter(Boolean);if(!Q.length)return [];
  const recs=nRecs().filter(r=>Q.every(t=>nrm(r.n).includes(t))).map(r=>({rec:r}));
@@ -3147,10 +3149,11 @@ Object.assign(A,{
  nuSugShop:d=>{const sh=S.core.nuShop||(S.core.nuShop={});(sh.extra=sh.extra||[]).push({t:d.n,ray:'Autres',c:false});touch('core');toast(d.n+' ajouté à ma liste de courses')},
 });
 
-const APP_VER='3.4';
+const APP_VER='3.5';
 ['dayPrev','dayNext','dayToday'].forEach(k=>{const f=A[k];if(f)A[k]=d=>{NDAY=null;return f(d)}});
 /* types : n = nouveauté, a = amélioration, c = correction. [type, titre court, détail] */
 const NEWS=[
+{v:'3.5',n:'Repas envoyés par Claude',d:'21 déc. 2026 · 20 h 09',t:[['n','Je dicte, Claude ajoute','Je raconte mes repas à Claude (même en vocal) ; il me renvoie un lien. En le touchant, l’appli s’ouvre sur « Repas envoyés par Claude » : je décoche ou j’ajuste les grammes, je choisis le jour, puis « Ajouter ». Les produits absents de la table arrivent avec leurs valeurs et rejoignent mes aliments.'],['n','Coller un repas de Claude','Si le lien s’ouvre dans Chrome au lieu de l’appli : Mon alimentation → « Coller un repas de Claude », puis je colle le lien ou le code.']]},
 {v:'3.4',n:'Minuteurs et séance automatique',d:'20 déc. 2026 · 21 h 54',t:[['n','Tabata, EMOM, AMRAP, For time','Dans Renforcement (bouton +) et sur l’écran Renforcement : Séries × reps, Tabata, EMOM, AMRAP ou For time. Je règle les temps, les tours et les exercices, puis je lance : grand chrono plein écran, animation de l’exercice, bip grave et vibrations aux changements, décompte 3-2-1, écran qui reste allumé, Pause et Arrêt. À la fin, mon ressenti (facultatif) et mes reps à corriger si besoin, puis tout est compté dans mes muscles.'],['n','Séance automatique','Je choisis les muscles (sinon ceux en retard), le matériel du jour, le temps et l’intensité : je propose la séance complète, avec un format au choix ou mélangé (séries + finisher). Je peux changer un exercice, en demander une autre, et l’enregistrer dans mes programmes pour la planifier.'],['a','Écran Renforcement','Titre, pourcentage et score de la semaine dans un même encadré. Échelle des points et calibrage dans sa propre couleur. « Tous mes exercices » en bouton large au-dessus des muscles. « Écrire mon exercice » retiré.'],['a','Exercices rapides','Les ajouts faits à moins de 2 h d’intervalle forment une seule séance (« Exercices rapides »), y compris ceux déjà enregistrés.'],['a','Synthwave par défaut et nouvelle icône','Le thème Synthwave devient celui par défaut. Nouvelle icône « Mon mental » : une tête avec une pièce de puzzle.'],['c','Symboles retirés','Plus de signe « inférieur » dans les paliers des rangs (record 5 km…) ni dans la légende du calendrier.']]},
 {v:'3.3',n:'Lieu du jour, écrans complets et démarrage rapide',d:'20 déc. 2026 · 21 h 11',t:[['n','Je suis où aujourd’hui ?','En haut de Renforcement et de chaque muscle : Maison, Dehors ou Salle, puis le matériel à portée de main (Maison reprend tout mon matériel, Dehors part de rien). Les exercices impossibles sont remplacés, seulement pour aujourd’hui, par un exercice du même muscle et si possible du même type É/M/C, avec le badge « Pour aujourd’hui ». « Réinitialiser le matériel » revient à mon plan.'],['a','Écrans complets','Renforcement, Cardio, Autre activité, Exercice rapide, les muscles et la fiche d’un exercice s’ouvrent sur tout l’écran, avec la flèche retour en haut. Les exercices d’un muscle sont de grandes cartes avec l’animation en grand.'],['a','Démarrage plus rapide','Le thème et le fond sont posés dès la première milliseconde, les polices ne bloquent plus l’affichage, et j’ai supprimé une attente inutile d’une seconde et demie au lancement.']]},
 {v:'3.2',n:'Presque un 1RM',d:'20 déc. 2026 · 20 h 57',t:[['n','Presque un 1RM','À la fin d’un exercice avec charge (ou de tractions et dips lestés), si j’étais tout près de battre mon 1RM, un bandeau doré me le dit : « Encore 1 rep et tu peux battre ton 1RM (55 kg) » ou « Encore 2,5 kg à 4 reps… ». Je donne la solution la plus simple, arrondie au disque le plus proche. La phrase reste notée sur l’exercice de la séance.']]},
@@ -3198,7 +3201,7 @@ function newsCheck(){const s=nSeen();if(!S.core.onb){nSeenSet();return}if(s!==AP
 Object.assign(A,{newsOk:()=>{nSeenSet();closeSheet()},newsAll:()=>{drawSheet()},newsOpen:()=>{FORM={prev:null};sheet(shNews)}});
 
 /* ---------- démarrage ---------- */
-function boot(){if(READY)return;migrate();EX=EXM();rollWeek();READY=true;render();histTrap();if(!S.core.onb){FORM={st:0};sheet(shOnb);nSeenSet()}else{restoreSpot();newsCheck()}setTimeout(nRecallDaily,4000);if(window.claude&&window.claude.use){window.claude.use('sample').then(x=>{SMP=x||null}).catch(()=>{});window.claude.use('downloads').then(x=>{DLS=x||null}).catch(()=>{})}if(LIVE){clearInterval(liveI);liveI=setInterval(tickLive,1000)}}
+function boot(){if(READY)return;migrate();EX=EXM();rollWeek();READY=true;render();histTrap();if(!S.core.onb){FORM={st:0};sheet(shOnb);nSeenSet()}else{restoreSpot();newsCheck();setTimeout(()=>{try{clHash()}catch(e){}},350)}setTimeout(nRecallDaily,4000);if(window.claude&&window.claude.use){window.claude.use('sample').then(x=>{SMP=x||null}).catch(()=>{});window.claude.use('downloads').then(x=>{DLS=x||null}).catch(()=>{})}if(LIVE){clearInterval(liveI);liveI=setInterval(tickLive,1000)}}
 
 /* ---------- 3.4 : minuteurs (Tabata, EMOM, AMRAP, For time) et séance automatique ---------- */
 const WFMT={sets:['Séries × reps','Séries guidées, repos automatique'],tabata:['Tabata','20 s effort · 10 s repos · 8 tours'],emom:['EMOM','Mes reps chaque minute'],amrap:['AMRAP','Le plus de tours possible'],fortime:['For time','Finir le plus vite possible']};
@@ -3371,6 +3374,36 @@ function qxStore(sess,credits){const k=wkey(pdate(sess.d)),w=W(k),t=sess.t;
 function qxMergeAll(){Object.entries(S.weeks||{}).forEach(([k,w])=>{const ss=w.sessions||[];const q=ss.filter(x=>x.sport==='muscu'&&x.quickEx).sort((a,b)=>a.t-b.t);const keep=[];let ch=false;
  q.forEach(x=>{const p=keep.slice().reverse().find(y=>y.d===x.d&&x.t-(y.tEnd||y.t)<=2*36e5);if(p){p.exos=(p.exos||[]).concat(x.exos||[]);p.dur=(p.dur||0)+(x.dur||0);p.tEnd=Math.max(p.tEnd||p.t,x.t);p.credits=p.credits||{};Object.entries(x.credits||{}).forEach(([id,a])=>{p.credits[id]=r1((p.credits[id]||0)+a)});p.comment='Exercices rapides';x._x=1;ch=true}else{x.tEnd=x.tEnd||x.t;keep.push(x)}});
  if(ch){w.sessions=ss.filter(x=>!x._x);touch(k)}})}
+
+
+/* ---------- 3.5 : repas envoyés par Claude (lien #claude= ou code collé) ---------- */
+let CLM=null;
+function clDecode(txt){txt=String(txt||'').trim();const jb=txt.indexOf('{');if(jb>=0&&!/claude=/.test(txt)){try{const o=JSON.parse(txt.slice(jb,txt.lastIndexOf('}')+1));if(o&&Array.isArray(o.it))return o}catch(e){}}const m=txt.match(/claude=([A-Za-z0-9_\-]+)/);const code=m?m[1]:txt.replace(/^#/,'');if(!/^[A-Za-z0-9_\-]{8,}$/.test(code))return null;
+ try{let b=code.replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';const bin=atob(b),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const o=JSON.parse(new TextDecoder().decode(u));if(!o||!Array.isArray(o.it))return null;return o}catch(e){return null}}
+function clOpen(o){const items=o.it.map((x,i)=>{const [slot,fid,g,n,v,nova]=x;const f=fid?nFood(String(fid)[0]==='c'?String(fid):'c'+fid):null;return {i,slot:NSLOTN[slot]?slot:'col',fid:f?f.id:null,n:f?f.n:(n||'Aliment'),lab:n||(f?f.n:'Aliment'),g:Math.max(1,Math.round(+g||0)),v:f?null:(v||{}),nova:nova||null,on:true,ok:!!(f||(v&&v.kcal!=null))}});
+ const d=/^\d{4}-\d{2}-\d{2}$/.test(o.d||'')?o.d:today();CLM={k:o.k||'',d,items,dup:!!(o.k&&(S.core.clImp||[]).includes(o.k))};FORM={};if(SH)closeSheet();FULLNEXT=true;sheet(shClaude)}
+function clKcal(x){const v=x.fid?(nFood(x.fid)||{}).v||{}:x.v||{};return (v.kcal||0)*x.g/100}
+function shClaude(){const c=CLM;if(!c)return '';const on=c.items.filter(x=>x.on&&x.ok);
+ let h=`<h2>Repas envoyés par Claude</h2><div class="chips" style="margin:0 0 6px">${[0,-1,-2].map(k=>{const d=dstr(addDays(pdate(today()),k));return `<button class="chip ${c.d===d?'on':''}" data-a="clDay" data-v="${d}">${k===0?'Aujourd’hui':k===-1?'Hier':'Avant-hier'}</button>`}).join('')}${[0,-1,-2].some(k=>dstr(addDays(pdate(today()),k))===c.d)?'':`<button class="chip on">${esc(dayLabel(c.d))}</button>`}</div>`;
+ if(c.dup)h+=`<p class="tiny" style="color:#ff9a4d;margin:0 0 6px">Attention : ce lien a déjà été ajouté une fois.</p>`;
+ NSLOTS.forEach(([k,l])=>{const its=c.items.filter(x=>x.slot===k);if(!its.length)return;h+=`<div class="h3">${l}</div>`;
+  its.forEach(x=>{h+=`<div class="clrow${x.on?'':' off'}"><button class="clck" data-a="clTog" data-i="${x.i}" aria-pressed="${x.on}" aria-label="Garder ${esc(x.lab)}">${x.on?'✓':''}</button><span class="grow"><b>${esc(x.lab)}</b><small>${x.ok?(x.fid?esc(x.n):'Produit perso, valeurs envoyées par Claude'):'Valeurs manquantes : non ajouté'} · ${fr(clKcal(x))} kcal</small></span><span class="wstp"><button data-a="clG" data-i="${x.i}" data-d="-0.1" aria-label="moins">−</button><b>${x.g}<small> g</small></b><button data-a="clG" data-i="${x.i}" data-d="0.1" aria-label="plus">+</button></span></div>`})});
+ const tot=on.reduce((a,x)=>a+clKcal(x),0);
+ h+=`<button class="btn pri wide" style="margin-top:16px;--c:#2fd4c0" data-a="clSave">Ajouter ${on.length} aliment${on.length>1?'s':''} · ${fr(tot)} kcal</button><p class="tiny">Je peux encore tout modifier ensuite dans Mon alimentation.</p>`;return h}
+function shClPaste(){return `<h2>Coller un repas de Claude</h2><p class="muted" style="margin:0 0 8px">Je colle le lien ou le code que Claude m’a envoyé.</p><textarea rows="4" placeholder="https://…#claude=… ou le code" data-in="form" data-f="cl">${esc(FORM.cl||'')}</textarea><button class="btn pri wide" style="margin-top:10px;--c:#2fd4c0" data-a="clRead">Lire</button>`}
+Object.assign(A,{
+ clPaste:()=>{FORM={cl:''};sheet(shClPaste)},
+ clRead:()=>{const o=clDecode(FORM.cl);if(!o){toast('Code non reconnu');return}clOpen(o)},
+ clDay:d=>{CLM.d=d.v;drawSheet()},
+ clTog:d=>{const x=CLM.items[+d.i];x.on=!x.on;drawSheet()},
+ clG:d=>{const x=CLM.items[+d.i];x.g=Math.max(1,Math.round(x.g*(1+num(d.d))));drawSheet()},
+ clSave:()=>{const c=CLM,on=c.items.filter(x=>x.on&&x.ok);if(!on.length){toast('Rien à ajouter');return}const e=nRec(c.d,true);
+  on.forEach(x=>{let f=x.fid?nFood(x.fid):null;
+   if(!f){const P=nPerso(),key=nrm(x.lab);let q=P.find(z=>z.src==='claude'&&nrm(z.n)===key);if(q){q.v={...x.v};if(x.nova)q.nova=x.nova}else{q={id:'p'+uid(),n:x.lab,v:{...x.v},nova:x.nova||null,add:[],src:'claude'};P.push(q)}f={...q,t:nrm(q.n)}}
+   const it={...nSnap(f,x.g,{}),slot:x.slot,id:uid(),cl:1};if(x.fid&&x.lab&&x.lab!==f.n)it.lab=x.lab;e.items.push(it);nHabAdd(f.id,x.g,x.slot)});
+  if(c.k){S.core.clImp=(S.core.clImp||[]).concat(c.k).slice(-50)}touch('core');nSave(c.d);CLM=null;closeSheet();toast(on.length+' aliment'+(on.length>1?'s':'')+' ajouté'+(on.length>1?'s':'')+' · '+dayLabel(c.d));render()}});
+function clHash(){const h=location.hash||'';if(!/claude=/.test(h))return;const o=clDecode(h);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}if(o)clOpen(o);else toast('Lien de Claude illisible')}
+window.addEventListener('hashchange',()=>{if(READY)clHash()});
 
 Object.assign(A,{
  deqLieu:d=>{const cur=dayEqOn();if(cur&&cur.lieu===d.v)return;const eq=d.v==='maison'?(S.core.equip||[]).slice():d.v==='salle'?EQUIP.map(x=>x[0]):[];S.core.dayEq={d:realToday(),lieu:d.v,eq};touch('core');drawSheet()},
